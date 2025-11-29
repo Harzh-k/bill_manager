@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html class="light dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Create Account - AI Bill Manager</title>
+
+    <!-- ANTI-FLICKER SCRIPT -->
+    <script>
+        // Only use dark mode if the user explicitly saved it. Otherwise, default to light.
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+          // Optional: Ensure 'light' is set in storage for consistency
+          if (!localStorage.getItem('theme')) {
+              localStorage.setItem('theme', 'light');
+          }
+        }
+    </script>
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#019863",
+              success: "#078838",
+              danger: "#e73908",
+              "background-light": "#f5f8f7",
+              "background-dark": "#0f231c",
+              "card-light": "#ffffff",
+              "card-dark": "#1f2937",
+              "text-light-primary": "#111827",
+              "text-dark-primary": "#f9fafb",
+              "text-light-secondary": "#6B7280",
+              "text-dark-secondary": "#9ca3af",
+              "border-light": "#e5e7eb",
+              "border-dark": "#374151",
+              destructive: "#DC2626"
+            },
+            fontFamily: {
+              display: ["Inter", "sans-serif"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+    <style>
+      .material-symbols-outlined {
+        font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24
+      }
+        .toast-message {
+          transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+          will-change: opacity, transform;
+        }
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display">
+
+<!-- Toast Notification Container -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-3 w-full max-w-sm">
+    {% for category, message in messages %}
+      {% set color_class = 'border-primary' %}
+      {% if category == 'danger' %}
+          {% set color_class = 'border-destructive' %}
+      {% elif category == 'success' %}
+          {% set color_class = 'border-success' %}
+      {% endif %}
+      <div class="toast-message flex items-center p-4 border-l-4 {{ color_class }} bg-card-light dark:bg-card-dark text-text-light-primary dark:text-text-dark-primary rounded-lg shadow-lg" role="alert">
+          <p class="font-medium">{{ message }}</p>
+      </div>
+    {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+<!-- END Toast -->
+
+
+<!--
+  --- DELETED: The 'absolute' theme toggle button is GONE from here. ---
+-->
+
+<div class="flex min-h-screen w-full flex-col">
+<!--
+  --- UPDATED HEADER ---
+  1. Now 'flex', 'justify-between', 'items-center'
+  2. The Theme Toggle button is now INSIDE this header
+-->
+<header class="absolute top-0 left-0 right-0 p-6 md:p-8 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+        <a href="{{ url_for('home') }}" class="flex items-center gap-3">
+            <div class="bg-primary/20 flex items-center justify-center rounded-lg size-10">
+                <span class="material-symbols-outlined text-primary text-3xl">receipt_long</span>
+            </div>
+            <span class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary">AI Bill Manager</span>
+        </a>
+    </div>
+
+    <!-- NEW: Theme Toggle Button is MOVED here -->
+    <button id="theme-toggle" class="p-2 rounded-lg text-text-light-secondary hover:bg-slate-100 dark:text-text-dark-secondary dark:hover:bg-slate-800 z-50">
+        <span id="theme-icon-light" class="material-symbols-outlined">light_mode</span>
+        <span id="theme-icon-dark" class="material-symbols-outlined" style="display: none;">dark_mode</span>
+    </button>
+</header>
+<!-- --- END OF HEADER FIX --- -->
+
+
+<main class="flex flex-1">
+<div class="flex w-full flex-col items-center justify-center lg:flex-row">
+
+<!-- Promo (Left) Side -->
+<div class="relative hidden h-full lg:flex lg:w-1/2 items-center justify-center bg-gray-100 dark:bg-background-dark h-screen sticky top-0">
+    <div class="w-full max-w-md p-8 text-center">
+        <h2 class="mb-4 text-4xl font-black leading-tight tracking-tighter text-text-light-primary dark:text-text-dark-primary">Simplify Your Finances</h2>
+        <p class="text-lg text-text-light-secondary dark:text-text-dark-secondary">Let our AI-powered assistant handle your bills, so you can focus on what matters most.</p>
+    </div>
+    <div class="absolute inset-0 bg-gradient-to-t from-background-light/80 via-transparent to-transparent dark:from-background-dark/80"></div>
+</div>
+
+<!-- Form (Right) Side -->
+<div class="flex w-full flex-1 lg:w-1/2 items-center justify-center p-6 md:p-8 pt-32 lg:pt-8"> <!-- Added padding-top for mobile header -->
+<div class="w-full max-w-md space-y-8">
+
+    <div>
+        <p class="text-4xl font-black leading-tight tracking-[-0.033em] text-text-light-primary dark:text-text-dark-primary">Create Your Account</p>
+        <p class="mt-3 text-base font-normal leading-normal text-text-light-secondary dark:text-text-dark-secondary">Manage your bills effortlessly with AI.</p>
+    </div>
+
+    <form class="space-y-6" method="POST" action="{{ url_for('register') }}">
+        <div>
+            <label class="flex flex-col" for="name">
+                <p class="pb-2 text-base font-medium leading-normal text-text-light-primary dark:text-text-dark-primary">Name</p>
+                <input class="form-input h-14 w-full flex-1 resize-none overflow-hidden rounded-lg border border-border-light bg-background-light p-[15px] text-base font-normal leading-normal text-text-light-primary placeholder:text-text-light-secondary focus:border-primary focus:outline-0 focus:ring-2 focus:ring-primary/50 dark:border-border-dark dark:bg-background-dark dark:text-text-dark-primary dark:placeholder:text-text-dark-secondary dark:focus:border-primary"
+                       placeholder="Enter your full name" type="text" id="name" name="name" required/>
+            </label>
+        </div>
+        <div>
+            <label class="flex flex-col" for="email">
+                <p class="pb-2 text-base font-medium leading-normal text-text-light-primary dark:text-text-dark-primary">Email</p>
+                <input class="form-input h-14 w-full flex-1 resize-none overflow-hidden rounded-lg border border-border-light bg-background-light p-[15px] text-base font-normal leading-normal text-text-light-primary placeholder:text-text-light-secondary focus:border-primary focus:outline-0 focus:ring-2 focus:ring-primary/50 dark:border-border-dark dark:bg-background-dark dark:text-text-dark-primary dark:placeholder:text-text-dark-secondary dark:focus:border-primary"
+                       placeholder="Enter your email address" type="email" id="email" name="email" required/>
+            </label>
+        </div>
+        <div>
+            <label class="flex flex-col" for="password">
+                <p class="pb-2 text-base font-medium leading-normal text-text-light-primary dark:text-text-dark-primary">Password</p>
+                <div class="flex w-full flex-1 items-stretch rounded-lg">
+                    <input class="form-input h-14 w-full flex-1 resize-none overflow-hidden rounded-l-lg border border-r-0 border-border-light bg-background-light p-[15px] pr-2 text-base font-normal leading-normal text-text-light-primary placeholder:text-text-light-secondary focus:border-primary focus:outline-0 focus:ring-2 focus:ring-primary/50 dark:border-border-dark dark:bg-background-dark dark:text-text-dark-primary dark:placeholder:text-text-dark-secondary dark:focus:border-primary"
+                           placeholder="Enter your password" type="password" id="password" name="password" required/>
+                    <button type="button" class="password-toggle-btn flex items-center justify-center rounded-r-lg border border-l-0 border-border-light bg-background-light px-[15px] text-text-light-secondary dark:border-border-dark dark:bg-background-dark dark:text-text-dark-secondary">
+                        <span class="material-symbols-outlined text-2xl">visibility</span>
+                    </button>
+                </div>
+            </label>
+        </div>
+        <div>
+            <label class="flex flex-col" for="confirm_password">
+                <p class="pb-2 text-base font-medium leading-normal text-text-light-primary dark:text-text-dark-primary">Confirm Password</p>
+                <div class="flex w-full flex-1 items-stretch rounded-lg">
+                    <input class="form-input h-14 w-full flex-1 resize-none overflow-hidden rounded-l-lg border border-r-0 border-border-light bg-background-light p-[15px] pr-2 text-base font-normal leading-normal text-text-light-primary placeholder:text-text-light-secondary focus:border-primary focus:outline-0 focus:ring-2 focus:ring-primary/50 dark:border-border-dark dark:bg-background-dark dark:text-text-dark-primary dark:placeholder:text-text-dark-secondary dark:focus:border-primary"
+                           placeholder="Confirm your password" type="password" id="confirm_password" name="confirm_password" required/>
+                    <button type="button" class="password-toggle-btn flex items-center justify-center rounded-r-lg border border-l-0 border-border-light bg-background-light px-[15px] text-text-light-secondary dark:border-border-dark dark:bg-background-dark dark:text-text-dark-secondary">
+                        <span class="material-symbols-outlined text-2xl">visibility</span>
+                    </button>
+                </div>
+            </label>
+        </div>
+        <div>
+            <button class="flex h-12 w-full cursor-pointer items-center justify-center overflow-hidden rounded-lg bg-primary px-5 text-base font-bold leading-normal tracking-[0.015em] text-white transition-colors hover:bg-primary/90" type="submit">
+                <span class="truncate">Create Account</span>
+            </button>
+        </div>
+    </form>
+    <div class="text-center">
+        <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary">
+            Already have an account?
+            <a class="font-semibold text-primary hover:underline" href="{{ url_for('login') }}">Log in</a>
+        </p>
+    </div>
+    <div class="pt-4 text-center">
+        <p class="text-xs text-text-light-secondary dark:text-text-dark-secondary">
+            By creating an account, you agree to our <br/>
+            <a class="underline hover:text-primary" href="#">Terms of Service</a> and <a class="underline hover:text-primary" href="#">Privacy Policy</a>.
+        </p>
+    </div>
+</div>
+</div>
+
+</div>
+</main>
+</div>
+
+<!-- Theme Toggle JavaScript -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleButton = document.getElementById('theme-toggle');
+        if (toggleButton) {
+            const lightIcon = document.getElementById('theme-icon-light');
+            const darkIcon = document.getElementById('theme-icon-dark');
+
+            function updateIcons() {
+                if (document.documentElement.classList.contains('dark')) {
+                    lightIcon.style.display = 'none';
+                    darkIcon.style.display = 'inline-block';
+                } else {
+                    lightIcon.style.display = 'inline-block';
+                    darkIcon.style.display = 'none';
+                }
+            }
+            updateIcons();
+
+            toggleButton.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                if (document.documentElement.classList.contains('dark')) {
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    localStorage.setItem('theme', 'light');
+                }
+                updateIcons();
+            });
+        }
+    });
+</script>
+
+<!-- Toast Notification Script -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toasts = document.querySelectorAll('.toast-message');
+        toasts.forEach((toast, index) => {
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.5s ease-out, transform 0.5s ease-out';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+            }, 3000); // 3 seconds
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3500); // 3.5 seconds
+        });
+    });
+</script>
+
+<!--
+  --- PASSWORD VISIBILITY TOGGLE SCRIPT ---
+-->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleButtons = document.querySelectorAll('.password-toggle-btn');
+
+        toggleButtons.forEach(button => {
+            const icon = button.querySelector('span');
+            const inputField = button.previousElementSibling;
+
+            if (icon && inputField && inputField.tagName === 'INPUT') {
+                button.addEventListener('click', () => {
+                    if (inputField.type === 'password') {
+                        inputField.type = 'text';
+                        icon.textContent = 'visibility_off';
+                    } else {
+                        inputField.type = 'password';
+                        icon.textContent = 'visibility';
+                    }
+                });
+            }
+        });
+    });
+</script>
+
+</body>
+</html>

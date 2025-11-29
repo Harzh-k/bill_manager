@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Invoice {{ invoice.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div class="flex items-center gap-4">
+            <a href="{{ url_for('invoices') }}" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-text-light-secondary dark:text-text-dark-secondary">
+                <span class="material-symbols-outlined">arrow_back</span>
+            </a>
+            <div>
+                <h1 class="text-3xl font-bold text-text-light-primary dark:text-text-dark-primary">
+                    Invoice #{{ invoice.invoice_number }}
+                </h1>
+                <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary">
+                    Created on {{ invoice.issue_date.strftime('%d %b, %Y') }}
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <a href="{{ url_for('download_invoice', invoice_id=invoice.id) }}" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors text-text-light-primary dark:text-text-dark-primary font-medium">
+                <span class="material-symbols-outlined text-lg">download</span>
+                <span>Download PDF</span>
+            </a>
+
+            {% if invoice.status != 'Paid' %}
+            <form action="{{ url_for('mark_invoice_paid', invoice_id=invoice.id) }}" method="POST">
+                <button type="submit" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 text-white transition-colors font-medium">
+                    <span class="material-symbols-outlined text-lg">check_circle</span>
+                    <span>Mark Paid</span>
+                </button>
+            </form>
+            {% endif %}
+            
+            <button onclick="confirmDeleteInvoice({{ invoice.id }})" class="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-50 dark:bg-red-900/20 text-destructive hover:bg-red-100 dark:hover:bg-red-900/40 transition-colors font-medium">
+                <span class="material-symbols-outlined text-lg">delete</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="bg-white dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl shadow-sm overflow-hidden">
+        
+        <div class="px-8 py-4 border-b border-border-light dark:border-border-dark flex justify-between items-center {{ 'bg-green-50 dark:bg-green-900/20' if invoice.status == 'Paid' else 'bg-yellow-50 dark:bg-yellow-900/20' }}">
+            <span class="text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary">Status</span>
+            <span class="font-bold {{ 'text-green-700 dark:text-green-400' if invoice.status == 'Paid' else 'text-yellow-700 dark:text-yellow-400' }}">
+                {{ invoice.status.upper() }}
+            </span>
+        </div>
+
+        <div class="p-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 mb-12">
+                <div>
+                    <h3 class="text-xs font-bold uppercase text-text-light-secondary dark:text-text-dark-secondary mb-2">From</h3>
+                    <p class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary">{{ current_user.business_name or current_user.name }}</p>
+                    <p class="text-text-light-secondary dark:text-text-dark-secondary whitespace-pre-line">{{ current_user.business_address or 'No address set' }}</p>
+                    <p class="text-text-light-secondary dark:text-text-dark-secondary mt-1">{{ current_user.email }}</p>
+                </div>
+                <div class="md:text-right">
+                    <h3 class="text-xs font-bold uppercase text-text-light-secondary dark:text-text-dark-secondary mb-2">Bill To</h3>
+                    <p class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary">{{ invoice.customer.name }}</p>
+                    <p class="text-text-light-secondary dark:text-text-dark-secondary">{{ invoice.customer.email }}</p>
+                    {% if invoice.due_date %}
+                        <div class="mt-4">
+                            <span class="text-xs font-bold uppercase text-text-light-secondary dark:text-text-dark-secondary">Due Date:</span>
+                            <span class="text-text-light-primary dark:text-text-dark-primary font-medium">{{ invoice.due_date.strftime('%d %b, %Y') }}</span>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <table class="w-full mb-8 text-left">
+                <thead>
+                    <tr class="border-b border-border-light dark:border-border-dark">
+                        <th class="py-3 font-bold text-sm text-text-light-secondary dark:text-text-dark-secondary">Description</th>
+                        <th class="py-3 font-bold text-sm text-text-light-secondary dark:text-text-dark-secondary text-center">Qty</th>
+                        <th class="py-3 font-bold text-sm text-text-light-secondary dark:text-text-dark-secondary text-right">Rate</th>
+                        <th class="py-3 font-bold text-sm text-text-light-secondary dark:text-text-dark-secondary text-right">Amount</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-border-light dark:divide-border-dark">
+                    {% for item in invoice.items %}
+                    <tr>
+                        <td class="py-4 text-text-light-primary dark:text-text-dark-primary">{{ item.description }}</td>
+                        <td class="py-4 text-text-light-primary dark:text-text-dark-primary text-center">{{ item.quantity }}</td>
+                        <td class="py-4 text-text-light-primary dark:text-text-dark-primary text-right">{{ "%.2f"|format(item.rate) }}</td>
+                        <td class="py-4 text-text-light-primary dark:text-text-dark-primary text-right font-medium">
+                            {{ invoice.currency }} {{ "%.2f"|format(item.amount) }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="flex justify-end">
+                <div class="w-full md:w-1/3 border-t-2 border-border-light dark:border-border-dark pt-4">
+                    <div class="flex justify-between items-center">
+                        <span class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary">Total</span>
+                        <span class="text-2xl font-black text-primary">
+                            {{ invoice.currency }} {{ "%.2f"|format(invoice.total_amount) }}
+                        </span>
+                    </div>
+                    {% if invoice.currency != current_user.home_currency %}
+                    <p class="text-right text-xs text-text-light-secondary dark:text-text-dark-secondary mt-1">
+                        (approx {{ home_currency_symbol }}{{ "%.2f"|format(invoice.total_in_home_currency) }})
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    function confirmDeleteInvoice(id) {
+        // Use our custom modal
+        window.showCustomConfirm({
+            title: 'Delete Invoice?',
+            message: 'Are you sure? This is a permanent action and cannot be undone.',
+            onConfirm: () => {
+                // Call the backend route
+                fetch(`/invoice/delete/${id}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Redirect back to the list
+                        window.location.href = "{{ url_for('invoices') }}";
+                    } else {
+                        // Show error
+                        window.showCustomConfirm({
+                            title: 'Error',
+                            message: 'Could not delete invoice: ' + (data.message || 'Unknown error'),
+                            onConfirm: () => {}
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    window.showCustomConfirm({
+                        title: 'Error',
+                        message: 'An error occurred. Please try again.',
+                        onConfirm: () => {}
+                    });
+                });
+            }
+        });
+    }
+</script>
+{% endblock %}

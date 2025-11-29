@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}Manual Bill Entry - AI Bill Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center gap-4 mb-8">
+        <a href="{{ url_for('dashboard') }}" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-text-light-secondary dark:text-text-dark-secondary">
+            <span class="material-symbols-outlined">arrow_back</span>
+        </a>
+        <h1 class="text-3xl font-bold text-text-light-primary dark:text-text-dark-primary">Add Expense Manually</h1>
+    </div>
+
+    <form method="POST" action="{{ url_for('create_bill') }}" class="space-y-6">
+
+        <div class="p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm space-y-6">
+
+            <!-- Vendor & Amount -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Vendor / Shop Name</label>
+                    <input type="text" name="vendor" class="form-input w-full rounded-lg bg-background-light dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary" placeholder="e.g. Tea Stall, Uber" required>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Amount</label>
+                        <input type="number" step="0.01" name="total_amount" class="form-input w-full rounded-lg bg-background-light dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary" placeholder="0.00" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Currency</label>
+                        <select name="currency" class="form-select w-full rounded-lg bg-background-light dark:bg-background-dark text-text-light-secondary dark:text-text-dark-secondary border-border-light dark:border-border-dark focus:ring-primary">
+                            {% for code, symbol in currencies.items() %}
+                                <option value="{{ code }}" {% if code == current_user.home_currency %}selected{% endif %}>{{ code }} ({{ symbol }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Date & Invoice # -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Date</label>
+                    <input type="date" name="transaction_date" class="form-input w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Invoice # (Optional)</label>
+                    <input type="text" name="invoice_number" class="form-input w-full rounded-lg bg-background-light dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary" placeholder="e.g. RCPT-001">
+                </div>
+            </div>
+
+            <!-- Categories -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Collection</label>
+                    <select name="collection_id" class="form-select w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary">
+                        <option value="">-- No Collection --</option>
+                        {% for collection in collections %}
+                            <option value="{{ collection.id }}">{{ collection.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Tax Category</label>
+                    <select name="tax_category" class="form-select w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary">
+                        {% for category in tax_categories %}
+                            <option value="{{ category }}">{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div>
+                <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Notes / Description</label>
+                <textarea name="notes" rows="3" class="form-textarea w-full rounded-lg bg-background-light dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary" placeholder="Paid in cash for..."></textarea>
+            </div>
+
+        </div>
+
+        <!-- Actions -->
+        <div class="flex justify-end gap-4">
+            <a href="{{ url_for('dashboard') }}" class="px-6 py-3 rounded-lg font-bold text-text-light-secondary dark:text-text-dark-secondary hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">Cancel</a>
+            <button type="submit" class="px-8 py-3 rounded-lg bg-primary text-white font-bold hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5">
+                Save Expense
+            </button>
+        </div>
+
+    </form>
+</div>
+{% endblock %}
+

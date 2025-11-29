@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>About Us - AI Bill Manager</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet"/>
+    <script>
+        if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
+    </script>
+    <!-- Using same Tailwind Config as other pages -->
+    <script id="tailwind-config">
+      tailwind.config = { darkMode: "class", theme: { extend: { colors: { primary: "#019863", "background-light": "#f5f8f7", "background-dark": "#0f231c", "text-light-primary": "#111827", "text-dark-primary": "#f9fafb", "text-light-secondary": "#6B7280", "text-dark-secondary": "#9ca3af" }, fontFamily: { display: ["Inter", "sans-serif"] } } } }
+    </script>
+</head>
+<body class="font-display bg-background-light dark:bg-background-dark text-text-light-primary dark:text-text-dark-primary flex flex-col min-h-screen">
+
+<header class="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 px-6 sm:px-10 py-4 bg-white dark:bg-background-dark">
+    <a href="{{ url_for('home') }}" class="flex items-center gap-3">
+        <!-- SVG Logo -->
+        <div class="size-8 text-primary">
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-6-6zm-1 9v4h-2v-4H8l4-4 4 4h-3zm4 7H7v-2h10v2z"></path></svg>
+        </div>
+        <h2 class="text-xl font-bold">AI Bill Manager</h2>
+    </a>
+    <a href="{{ url_for('login') }}" class="px-4 py-2 text-sm font-bold hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition">Login</a>
+</header>
+
+<main class="flex-grow">
+    <!-- Hero -->
+    <div class="py-20 px-6 text-center bg-white dark:bg-background-dark border-b border-gray-200 dark:border-gray-800">
+        <h1 class="text-4xl md:text-5xl font-black mb-6">We build tools for the <span class="text-primary">builders.</span></h1>
+        <p class="text-xl text-text-light-secondary dark:text-text-dark-secondary max-w-2xl mx-auto">
+            Our mission is to simplify financial tracking for India's millions of shopkeepers, freelancers, and small business owners.
+        </p>
+    </div>
+
+    <!-- The Story -->
+    <div class="max-w-4xl mx-auto py-16 px-6">
+        <h2 class="text-3xl font-bold mb-6">Our Story</h2>
+        <div class="space-y-4 text-lg text-text-light-secondary dark:text-text-dark-secondary leading-relaxed">
+            <p>
+                It started with a simple observation: <strong>Managing expenses is boring.</strong>
+            </p>
+            <p>
+                We saw brilliant business owners wasting hours manually typing data from paper receipts into Excel sheets. Or worse—ignoring their expenses entirely and never knowing their true profit.
+            </p>
+            <p>
+                We built <strong>AI Bill Manager</strong> (ProfitOS) to solve this. We used cutting-edge AI to do the "boring work" of data entry, so you can focus on growing your business.
+            </p>
+        </div>
+    </div>
+
+    <!-- The Developer -->
+    <div class="bg-gray-100 dark:bg-gray-900/50 py-16 px-6">
+        <div class="max-w-4xl mx-auto text-center">
+            <h2 class="text-3xl font-bold mb-12">Meet the Developer</h2>
+
+            <div class="flex flex-col items-center">
+                <div class="w-32 h-32 rounded-full bg-primary/20 flex items-center justify-center mb-4 text-4xl font-bold text-primary">
+                    HarZ
+                </div>
+                <h3 class="text-2xl font-bold">Harshal Khilari</h3>
+                <p class="text-primary font-medium mb-4">Lead Developer & Founder</p>
+                <p class="max-w-md text-text-light-secondary dark:text-text-dark-secondary">
+                    Passionate about solving real-world problems with AI and Web Technologies.
+                </p>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="py-8 text-center text-sm text-text-light-secondary dark:text-text-dark-secondary border-t border-gray-200 dark:border-gray-800">
+    © 2025 AI Bill Manager. All rights reserved.
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,52 @@
+1. Secrets (CRITICAL - Never upload these)
+
+.env
+.env.local
+.env.*
+
+2. Python & Virtual Environment
+
+pycache/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env_py/
+
+3. User Uploads (Don't sync 100s of bill images to GitHub)
+
+uploads/
+
+Exception: Keep the folder structure but ignore files inside
+
+!uploads/.gitkeep
+
+4. Database (If using SQLite locally)
+
+instance/
+*.sqlite3
+*.db
+
+5. Docker Junk
+
+.dockerignore
+docker-compose.override.yml
+
+6. IDE / Editor Settings
+
+.vscode/
+.idea/
+*.swp
+*.swo
+
+7. OS Junk
+
+.DS_Store
+Thumbs.db
+
+8. Logs
+
+*.log
+celerybeat-schedule
+celerybeat.pid

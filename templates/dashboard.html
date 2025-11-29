@@ -1,0 +1,483 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - AI Bill Manager{% endblock %}
+
+{% block content %}
+<!-- PageHeading -->
+<div class="flex flex-wrap justify-between items-start gap-6 mb-8">
+    <p class="text-text-light-primary dark:text-text-dark-primary text-4xl font-black leading-tight tracking-[-0.033em] min-w-72">Dashboard</p>
+    <div class="text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary bg-card-light dark:bg-card-dark px-4 py-2 rounded-lg border border-border-light dark:border-border-dark shadow-sm">
+        Current Month Overview
+    </div>
+</div>
+
+<!--
+  --- MAIN GRID (1/3 Left, 2/3 Right) ---
+-->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+
+    <!--
+      LEFT COLUMN: STATS (P&L + Count)
+      (Sticky on Desktop)
+    -->
+    <div class="lg:col-span-1 flex flex-col gap-4 lg:sticky lg:top-8 h-fit">
+
+        <!-- Card 1: Income (Green Number) -->
+        <div class="flex flex-col gap-1 rounded-xl p-5 border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark shadow-sm transition-all hover:shadow-md">
+            <p class="text-text-light-secondary dark:text-text-dark-secondary text-sm font-medium uppercase tracking-wider">Income (This Month)</p>
+            <p id="stat-monthly-income" class="text-green-600 dark:text-green-400 tracking-tight text-2xl font-bold leading-tight">
+                {{ stats.monthly_income }}
+            </p>
+        </div>
+
+        <!-- Card 2: Expenses (Red Number) -->
+        <div class="flex flex-col gap-1 rounded-xl p-5 border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark shadow-sm transition-all hover:shadow-md">
+            <p class="text-text-light-secondary dark:text-text-dark-secondary text-sm font-medium uppercase tracking-wider">Expenses (This Month)</p>
+            <p id="stat-monthly-expenses" class="text-red-600 dark:text-red-400 tracking-tight text-2xl font-bold leading-tight">
+                {{ stats.monthly_expenses }}
+            </p>
+        </div>
+
+        <!-- Card 3: Net Profit (Dynamic Color) -->
+        <div class="flex flex-col gap-1 rounded-xl p-5 border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark shadow-sm transition-all hover:shadow-md">
+            <p class="text-text-light-secondary dark:text-text-dark-secondary text-sm font-medium uppercase tracking-wider">Net Profit</p>
+            <p id="stat-monthly-profit" class="tracking-tight text-2xl font-black leading-tight {{ 'text-green-600 dark:text-green-400' if stats.is_positive else 'text-red-600 dark:text-red-400' }}">
+                {{ stats.monthly_profit }}
+            </p>
+        </div>
+
+        <!-- Card 4: Total Bills Count -->
+        <div class="flex flex-col gap-1 rounded-xl p-5 border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark shadow-sm transition-all hover:shadow-md">
+            <p class="text-text-light-secondary dark:text-text-dark-secondary text-sm font-medium uppercase tracking-wider">Total Bills (All Time)</p>
+            <p id="stat-total-bills-count" class="text-text-light-primary dark:text-text-dark-primary tracking-tight text-2xl font-bold leading-tight">
+                {{ stats.total_bills_count }}
+            </p>
+        </div>
+    </div>
+
+    <!--
+      RIGHT COLUMN: UPLOAD CARD
+    -->
+    <div class="lg:col-span-2 flex flex-col gap-8 h-full">
+        <form method="post" enctype="multipart/form-data" class="flex flex-col gap-4 p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark h-full shadow-sm">
+<div class="flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <h3 class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary">Upload Bills</h3>
+                    <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary">Drag & drop or select multiple bills.</p>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <a href="{{ url_for('create_income') }}" class="flex items-center justify-center gap-2 rounded-lg h-10 px-4 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-sm font-bold hover:bg-green-200 dark:hover:bg-green-900/50 transition-colors" title="Add Income">
+                    <span class="material-symbols-outlined">attach_money</span>
+                    <span class="hidden sm:inline">Add Income</span>
+                </a>
+                    <!-- NEW: Manual Entry Button -->
+                    <a href="{{ url_for('create_bill') }}" class="flex items-center justify-center gap-2 rounded-lg h-10 px-4 bg-gray-100 dark:bg-gray-800 text-text-light-primary dark:text-text-dark-primary text-sm font-bold hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors" title="Manual Entry">
+                        <span class="material-symbols-outlined">edit_note</span>
+                        <span class="hidden sm:inline">Manual Entry</span>
+                    </a>
+
+                    <!-- Camera Button (Mobile Only) -->
+                    <button type="button" id="open-camera-modal-btn" class="flex-shrink-0 flex lg:hidden items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-4 bg-primary/10 dark:bg-primary/20 text-primary text-sm font-bold leading-normal tracking-[0.015em] hover:bg-primary/20 dark:hover:bg-primary/30 transition-colors">
+                        <span class="material-symbols-outlined">photo_camera</span>
+                        <span class="truncate hidden sm:inline">Camera</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="flex items-center justify-center w-full">
+                <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-border-light dark:border-border-dark border-dashed rounded-lg cursor-pointer bg-background-light dark:bg-background-dark hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors" for="bill_file">
+                    <div class="flex flex-col items-center justify-center pt-5 pb-6">
+                        <span class="material-symbols-outlined text-4xl text-text-light-secondary dark:text-text-dark-secondary">cloud_upload</span>
+                        <p class="mb-1 text-sm text-text-light-secondary dark:text-text-dark-secondary"><span class="font-semibold">Click to upload</span> or drag and drop</p>
+                        <p class="text-xs text-text-light-secondary dark:text-text-dark-secondary">PNG, JPG or PDF</p>
+                    </div>
+                    <input class="hidden" id="bill_file" name="bill_file" type="file" accept="image/png, image/jpeg, application/pdf" required multiple/>
+                </label>
+            </div>
+
+            <div id="image-preview-container" class="flex flex-wrap items-center justify-center gap-2 p-2 bg-background-light dark:bg-background-dark rounded-lg border-2 border-dashed border-border-light dark:border-border-dark min-h-[60px]">
+                <span id="preview-placeholder" class="text-xs text-text-light-secondary dark:text-text-dark-secondary">
+                    Previews will appear here
+                </span>
+            </div>
+
+            <div class="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <select name="collection_id" id="collection_id" class="form-select w-full h-10 px-3 text-sm rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border border-border-light dark:border-border-dark focus:ring-primary focus:border-primary">
+                    <option value="">-- Select Collection --</option>
+                    {% for collection in collections %}
+                        <option value="{{ collection.id }}" {% if collection.id == selected_collection_id %}selected{% endif %}>{{ collection.name }}</option>
+                    {% endfor %}
+                </select>
+                <select name="tax_category" id="tax_category" class="form-select w-full h-10 px-3 text-sm rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border border-border-light dark:border-border-dark focus:ring-primary focus:border-primary">
+                    <option value="None">-- Tax Category --</option>
+                    {% for category in tax_categories %}
+                        <option value="{{ category }}">{{ category }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <button type="submit" class="flex w-full items-center justify-center gap-2 overflow-hidden rounded-lg h-11 px-5 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em] hover:bg-primary/90 transition-colors shadow-md shadow-primary/20">
+                <span class="material-symbols-outlined text-lg">upload</span>
+                <span class="truncate">Upload and Process</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- My Bills Section -->
+<div class="mt-8">
+    <h2 id="bill-list" class="text-text-light-primary dark:text-text-dark-primary text-[22px] font-bold leading-tight tracking-[-0.015em] px-1 pb-3 pt-5">My Bills</h2>
+
+    <form method="get" action="{{ url_for('dashboard') }}#bill-list" class="mb-4 p-4 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm">
+        <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-7 gap-4 items-center">
+            <input name="search_vendor" value="{{ search_vendor or '' }}" class="lg:col-span-2 form-input w-full h-10 px-3 text-sm rounded-lg bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark focus:ring-primary focus:border-primary" placeholder="Filter by Vendor Name..." type="text"/>
+            <input name="search_date" value="{{ search_date or '' }}" class="form-input w-full h-10 px-3 text-sm rounded-lg bg-background-light dark:bg-background-dark border border-border-light dark:border-border-dark focus:ring-primary focus:border-primary text-text-light-secondary dark:text-text-dark-secondary" type="date"/>
+            <select name="sort_year" class="form-select w-full h-10 px-3 text-sm rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border border-border-light dark:border-border-dark focus:ring-primary focus:border-primary text-text-light-secondary dark:text-text-dark-secondary">
+                <option value="">Sort by Year (All)</option>
+                {% for year in available_years %}
+                    <option value="{{ year }}" {% if sort_year == year %}selected{% endif %}>{{ year }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="flex w-full md:w-auto items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-5 bg-primary text-white text-sm font-bold leading-normal tracking-[0.015em] hover:bg-primary/90 transition-colors"><span class="material-symbols-outlined text-lg">search</span><span>Search</span></button>
+            <a href="{{ url_for('dashboard') }}#bill-list" class="flex w-full md:w-auto items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-5 bg-gray-200 dark:bg-gray-700 text-text-light-primary dark:text-text-dark-primary text-sm font-bold leading-normal tracking-[0.015em] hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors"><span class="material-symbols-outlined text-lg">clear</span><span>Clear</span></a>
+            <a href="{{ url_for('export_bills') }}" class="flex w-full md:w-auto items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-5 bg-green-600 text-white text-sm font-bold leading-normal tracking-[0.015em] hover:bg-green-700 transition-colors"><span class="material-symbols-outlined text-lg">download</span><span>Export</span></a>
+            <button type="button" id="delete-selected-btn" class="hidden flex w-full md:w-auto items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-5 bg-destructive text-white text-sm font-bold leading-normal tracking-[0.015em] hover:bg-red-700 transition-colors"><span class="material-symbols-outlined text-lg">delete_sweep</span><span>Delete Selected</span></button>
+        </div>
+    </form>
+
+    <div class="overflow-x-auto rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark shadow-sm">
+        <table class="min-w-full text-sm text-left">
+            <thead class="text-xs uppercase bg-background-light dark:bg-background-dark/50 text-text-light-secondary dark:text-text-dark-secondary">
+                <tr>
+                    <th class="px-6 py-3" scope="col"><input type="checkbox" id="select-all-bills" class="form-checkbox h-4 w-4 text-primary rounded focus:ring-primary border-gray-300 dark:bg-slate-800 dark:border-gray-600"></th>
+                    <th class="px-6 py-3" scope="col">Date</th>
+                    <th class="px-6 py-3" scope="col">Vendor</th>
+                    <th class="px-6 py-3" scope="col">Amount</th>
+                    <th class="px-6 py-3" scope="col">Invoice #</th>
+                    <th class="px-6 py-3" scope="col">Collection</th>
+                    <th class="px-6 py-3" scope="col">Tax Category</th>
+                    <th class="px-6 py-3" scope="col">Actions</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-border-light dark:divide-border-dark">
+                {% for bill, collection_name in user_bills %}
+                <tr id="bill-row-{{ bill.id }}" class="hover:bg-primary/5 dark:hover:bg-primary/10 transition-colors">
+                    <td class="px-6 py-4"><input type="checkbox" class="form-checkbox bill-checkbox h-4 w-4 text-primary rounded focus:ring-primary border-gray-300 dark:bg-slate-800 dark:border-gray-600" data-bill-id="{{ bill.id }}"></td>
+                    {% if bill.status == 'complete' %}
+                        <td class="px-6 py-4 font-medium text-text-light-primary dark:text-text-dark-primary">{{ bill.transaction_date.strftime('%Y-%m-%d') if bill.transaction_date else 'N/A' }}</td>
+                        <td class="px-6 py-4 text-text-light-primary dark:text-text-dark-primary"><a href="{{ url_for('bill_detail', bill_id=bill.id, next=request.url) }}" class="font-medium text-primary hover:underline">{{ bill.vendor if bill.vendor else 'N/A' }}</a></td>
+                        <td class="px-6 py-4 font-semibold text-text-light-primary dark:text-text-dark-primary">
+                            <span>{{ bill.currency | upper }} {{ "%.2f"|format(bill.total_amount) }}</span>
+                            {% if bill.currency != current_user.home_currency %}
+                                <span class="block text-xs font-normal text-text-light-secondary dark:text-text-dark-secondary">({{ home_currency_symbol }}{{ "%.2f"|format(bill.total_in_home_currency) }} {{ current_user.home_currency }})</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-text-light-secondary dark:text-text-dark-secondary">{{ bill.invoice_number if bill.invoice_number else 'N/A' }}</td>
+                        <td class="px-6 py-4 text-text-light-secondary dark:text-text-dark-secondary">{{ collection_name if collection_name else 'N/A' }}</td>
+                        <td class="px-6 py-4 text-text-light-secondary dark:text-text-dark-secondary">{{ bill.tax_category if bill.tax_category else 'N/A' }}</td>
+                        <td class="px-6 py-4 flex items-center gap-2"><button type="button" class="delete-bill-btn p-1 rounded-full text-text-light-secondary dark:text-text-dark-secondary hover:text-destructive transition-colors" title="Delete Bill" data-bill-id="{{ bill.id }}"><span class="material-symbols-outlined text-lg">delete</span></button></td>
+                    {% elif bill.status == 'processing' %}
+                        <td class="px-6 py-4 text-text-light-primary dark:text-text-dark-primary">-</td>
+                        <td class="px-6 py-4 font-medium text-text-light-primary dark:text-text-dark-primary truncate" style="max-width: 150px;">{{ bill.vendor }}</td>
+                        <td class="px-6 py-4 text-text-light-secondary dark:text-text-dark-secondary" colspan="4">
+                            <div class="flex items-center gap-2"><svg class="animate-spin h-4 w-4 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span>Processing...</span></div>
+                        </td>
+                        <td class="px-6 py-4 flex items-center justify-start gap-2"><button type="button" class="delete-bill-btn p-1 rounded-full text-text-light-secondary dark:text-text-dark-secondary hover:text-destructive transition-colors" title="Delete Processing Job" data-bill-id="{{ bill.id }}"><span class="material-symbols-outlined text-lg">delete</span></button></td>
+                    {% elif bill.status == 'failed' %}
+                        <td class="px-6 py-4 text-destructive dark:text-destructive">-</td>
+                        <td class="px-6 py-4 font-medium text-destructive dark:text-destructive truncate" style="max-width: 150px;"><a href="{{ url_for('bill_detail', bill_id=bill.id, next=request.url) }}" class="font-medium text-destructive hover:underline">{{ bill.vendor }}</a></td>
+                        <td class="px-6 py-4 text-destructive" colspan="4"><div class="flex items-center gap-2" title="{{ bill.error_message or 'Unknown error' }}"><span class="material-symbols-outlined">error</span><span>Processing Failed.</span></div></td>
+                        <td class="px-6 py-4 flex items-center justify-start gap-2"><button type="button" class="delete-bill-btn p-1 rounded-full text-text-light-secondary dark:text-text-dark-secondary hover:text-destructive transition-colors" title="Delete Failed Bill" data-bill-id="{{ bill.id }}"><span class="material-symbols-outlined text-lg">delete</span></button></td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr id="empty-bills-row"><td colspan="8" class="text-center px-6 py-12 text-text-light-secondary dark:text-text-dark-secondary"><div class="flex flex-col items-center justify-center"><div class="flex items-center justify-center w-16 h-16 mb-4 rounded-full bg-primary/10"><span class="material-symbols-outlined text-primary text-3xl">receipt_long</span></div><p class="text-lg font-semibold text-text-light-primary dark:text-text-dark-primary">No bills found</p><p class="mt-1 text-sm">Try uploading one to get started.</p></div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <nav aria-label="Table navigation" class="flex items-center justify-between pt-4">
+        <span class="text-sm font-normal text-text-light-secondary dark:text-text-dark-secondary">Showing <span class="font-semibold text-text-light-primary dark:text-text-dark-primary">{{ pagination.first or 0 }}-{{ pagination.last or 0 }}</span> of <span id="pagination-total" class="font-semibold text-text-light-primary dark:text-text-dark-primary">{{ pagination.total }}</span></span>
+        {% if pagination.total > pagination.per_page %}
+        <div class="inline-flex items-center -space-x-px text-sm h-8">
+            {% if pagination.has_prev %}<a href="{{ url_for('dashboard', page=pagination.prev_num, search_vendor=search_vendor, search_date=search_date, sort_year=sort_year) }}#bill-list" class="flex items-center justify-center px-3 h-8 ms-0 leading-tight text-text-light-secondary dark:text-text-dark-secondary bg-card-light dark:bg-card-dark border border-e-0 border-border-light dark:border-border-dark rounded-s-lg hover:bg-background-light dark:hover:bg-background-dark">Previous</a>{% else %}<span class="flex items-center justify-center px-3 h-8 ms-0 leading-tight text-gray-400 bg-card-light dark:bg-card-dark border border-e-0 border-border-light dark:border-border-dark rounded-s-lg cursor-not-allowed">Previous</span>{% endif %}
+            {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                {% if page_num %}{% if page_num == pagination.page %}<a aria-current="page" href="#" class="flex items-center justify-center px-3 h-8 text-white bg-primary border border-primary">{{ page_num }}</a>{% else %}<a href="{{ url_for('dashboard', page=page_num, search_vendor=search_vendor, search_date=search_date, sort_year=sort_year) }}#bill-list" class="flex items-center justify-center px-3 h-8 leading-tight text-text-light-secondary dark:text-text-dark-secondary bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark hover:bg-background-light dark:hover:bg-background-dark">{{ page_num }}</a>{% endif %}{% else %}<span class="flex items-center justify-center px-3 h-8 text-text-light-secondary dark:text-text-dark-secondary bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark">...</span>{% endif %}
+            {% endfor %}
+            {% if pagination.has_next %}<a href="{{ url_for('dashboard', page=pagination.next_num, search_vendor=search_vendor, search_date=search_date, sort_year=sort_year) }}#bill-list" class="flex items-center justify-center px-3 h-8 leading-tight text-text-light-secondary dark:text-text-dark-secondary bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-e-lg hover:bg-background-light dark:hover:bg-background-dark">Next</a>{% else %}<span class="flex items-center justify-center px-3 h-8 leading-tight text-gray-400 bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-e-lg cursor-not-allowed">Next</span>{% endif %}
+        </div>
+        {% endif %}
+    </nav>
+</div>
+
+<!-- Hidden Camera Modal -->
+<div id="camera-modal" class="modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50 opacity-0 hidden">
+    <div class="modal-content bg-card-light dark:bg-card-dark w-full max-w-lg p-6 rounded-xl shadow-lg border border-border-light dark:border-border-dark">
+        <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary">Capture Bill from Camera</h3>
+            <button id="close-camera-modal-btn" class="p-1 rounded-full text-text-light-secondary dark:text-text-dark-secondary hover:bg-gray-100 dark:hover:bg-gray-700"><span class="material-symbols-outlined">close</span></button>
+        </div>
+        <div class="my-4">
+            <div id="camera-modal-container" class="aspect-video w-full rounded-lg bg-background-light dark:bg-background-dark flex items-center justify-center relative overflow-hidden">
+                <span id="camera-modal-placeholder" class="material-symbols-outlined text-6xl text-text-light-secondary dark:text-text-dark-secondary">photo_camera</span>
+                <video id="camera-stream-modal" class="absolute w-full h-full object-cover" style="display:none;" autoplay></video>
+            </div>
+            <canvas id="photo-canvas-modal" style="display:none;"></canvas>
+        </div>
+        <div class="flex justify-end gap-3 mt-6">
+            <button id="take-photo-modal-btn" class="flex w-full items-center justify-center gap-2 overflow-hidden rounded-lg h-12 px-5 bg-primary text-white text-base font-bold leading-normal tracking-[0.015em] hover:bg-primary/90 transition-colors"><span class="material-symbols-outlined">add_a_photo</span><span class="truncate">Take Photo</span></button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+    {{ super() }}
+    <script>
+        const HOME_CURRENCY_SYMBOL = '{{ home_currency_symbol }}';
+        const HOME_CURRENCY_CODE = '{{ current_user.home_currency }}';
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const cameraModal = document.getElementById('camera-modal');
+            const openModalBtn = document.getElementById('open-camera-modal-btn');
+            const closeModalBtn = document.getElementById('close-camera-modal-btn');
+            const cameraStream = document.getElementById('camera-stream-modal');
+            const cameraPlaceholder = document.getElementById('camera-modal-placeholder');
+            const canvas = document.getElementById('photo-canvas-modal');
+            const takePhotoBtn = document.getElementById('take-photo-modal-btn');
+            const billFileInput = document.getElementById('bill_file');
+            const imagePreviewContainer = document.getElementById('image-preview-container');
+            let stream = null;
+
+            if (openModalBtn && cameraModal) {
+                openModalBtn.addEventListener('click', async () => {
+                    cameraModal.classList.remove('hidden');
+                    setTimeout(() => cameraModal.classList.remove('opacity-0'), 10);
+                    try {
+                        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                        cameraStream.srcObject = stream;
+                        cameraStream.style.display = 'block';
+                        cameraPlaceholder.style.display = 'none';
+                    } catch (err) { console.error("Error accessing camera: ", err); window.showCustomConfirm({title: 'Camera Error', message: 'Could not access the camera. Please check permissions.', onConfirm: ()=>{ closeCamera(); }}); }
+                });
+            }
+            function closeCamera() {
+                if (stream) { stream.getTracks().forEach(track => track.stop()); stream = null; }
+                if (cameraModal) { cameraModal.classList.add('opacity-0'); setTimeout(() => cameraModal.classList.add('hidden'), 200); }
+                if (cameraStream) cameraStream.style.display = 'none';
+                if (cameraPlaceholder) cameraPlaceholder.style.display = 'flex';
+            }
+            if (closeModalBtn) closeModalBtn.addEventListener('click', closeCamera);
+            if (takePhotoBtn) {
+                takePhotoBtn.addEventListener('click', () => {
+                    if (!stream) return;
+                    canvas.width = cameraStream.videoWidth;
+                    canvas.height = cameraStream.videoHeight;
+                    const context = canvas.getContext('2d');
+                    context.drawImage(cameraStream, 0, 0, canvas.width, canvas.height);
+                    canvas.toBlob((blob) => {
+                        const file = new File([blob], "captured_bill.jpg", { type: "image/jpeg" });
+                        const dataTransfer = new DataTransfer();
+                        dataTransfer.items.add(file);
+                        billFileInput.files = dataTransfer.files;
+                        billFileInput.dispatchEvent(new Event('change'));
+                        closeCamera();
+                        window.showCustomConfirm({ title: 'Photo Captured', message: 'Your photo has been captured and added to the upload form.', onConfirm: () => {} });
+                    }, 'image/jpeg');
+                });
+            }
+
+            if(billFileInput) {
+                billFileInput.addEventListener('change', () => {
+                    imagePreviewContainer.innerHTML = '';
+                    const files = billFileInput.files;
+                    if (files.length > 0) {
+                        imagePreviewContainer.classList.remove('justify-center', 'items-center');
+                        Array.from(files).forEach(file => {
+                            if (file.type.startsWith('image/')) {
+                                const reader = new FileReader();
+                                const img = document.createElement('img');
+                                img.className = 'h-16 w-16 object-cover rounded-lg border border-border-light dark:border-border-dark';
+                                reader.onload = (e) => { img.src = e.target.result; };
+                                imagePreviewContainer.appendChild(img);
+                                reader.readAsDataURL(file);
+                            } else if (file.type === 'application/pdf') {
+                                const pdfPreview = document.createElement('div');
+                                pdfPreview.className = 'h-16 w-16 flex flex-col items-center justify-center bg-gray-100 dark:bg-gray-700 rounded-lg border border-border-light dark:border-border-dark p-2';
+                                pdfPreview.innerHTML = `<span class="material-symbols-outlined text-destructive">picture_as_pdf</span><span class="text-xs text-text-light-secondary dark:text-text-dark-secondary truncate w-full text-center" title="${file.name}">${file.name}</span>`;
+                                imagePreviewContainer.appendChild(pdfPreview);
+                            }
+                        });
+                    } else {
+                        imagePreviewContainer.classList.add('justify-center', 'items-center');
+                        imagePreviewContainer.innerHTML = `<span id="preview-placeholder" class="text-xs text-text-light-secondary dark:text-text-dark-secondary">Image previews will appear here</span>`;
+                    }
+                });
+            }
+
+            function fadeOutAndRemove(el) {
+                el.style.transition = 'opacity 0.5s ease-out'; el.style.opacity = '0';
+                setTimeout(() => { el.remove(); }, 500);
+            }
+
+            // --- NEW: Delete Selected Button Visibility ---
+            const deleteSelectedBtn = document.getElementById('delete-selected-btn');
+            const tableBody = document.querySelector('tbody');
+            const selectAllCheckbox = document.getElementById('select-all-bills');
+
+            function updateDeleteButtonVisibility() {
+                const checkedCount = document.querySelectorAll('.bill-checkbox:checked').length;
+                if (checkedCount > 0) {
+                    deleteSelectedBtn.classList.remove('hidden');
+                } else {
+                    deleteSelectedBtn.classList.add('hidden');
+                }
+            }
+
+            function deleteBills(billIds) {
+                if (!Array.isArray(billIds) || billIds.length === 0) {
+                    window.showCustomConfirm({ title: 'No Bills Selected', message: 'Please select one or more bills to delete.', onConfirm: () => {} });
+                    return;
+                }
+                window.showCustomConfirm({
+                    title: `Delete ${billIds.length} Bill(s)?`,
+                    message: 'Are you sure? This action cannot be undone.',
+                    onConfirm: () => {
+                        fetch("{{ url_for('delete_bills') }}", {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ 'bill_ids': billIds, 'collection_id': null, 'tax_category_name': null })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                data.deleted_ids.forEach(id => {
+                                    const row = document.getElementById(`bill-row-${id}`);
+                                    if (row) fadeOutAndRemove(row);
+                                });
+                                if (data.new_totals) {
+                                    // Update all P&L Stats
+                                    document.getElementById('stat-monthly-income').innerText = data.new_totals.monthly_income;
+                                    document.getElementById('stat-monthly-expenses').innerText = data.new_totals.monthly_expenses;
+
+                                    const profEl = document.getElementById('stat-monthly-profit');
+                                    if(profEl) {
+                                        profEl.innerText = data.new_totals.monthly_profit;
+                                        if(data.new_totals.is_positive) {
+                                            profEl.classList.remove('text-red-600', 'dark:text-red-400');
+                                            profEl.classList.add('text-green-600', 'dark:text-green-400');
+                                        } else {
+                                            profEl.classList.remove('text-green-600', 'dark:text-green-400');
+                                            profEl.classList.add('text-red-600', 'dark:text-red-400');
+                                        }
+                                    }
+
+                                    document.getElementById('stat-total-bills-count').innerText = data.new_totals.total_bills_count;
+                                    const pagTotal = document.getElementById('pagination-total');
+                                    if(pagTotal) { pagTotal.innerText = data.total_bill_count; }
+                                }
+                                deleteSelectedBtn.classList.add('hidden');
+                                if(selectAllCheckbox) selectAllCheckbox.checked = false;
+                            } else {
+                                window.showCustomConfirm({ title: 'Error', message: 'Error deleting bills: ' + data.message, onConfirm: () => {} });
+                            }
+                        })
+                        .catch(error => { console.error('Error:', error); window.showCustomConfirm({ title: 'Error', message: 'An error occurred.', onConfirm: () => {} }); });
+                    }
+                });
+            }
+            function buildRowHTML(bill, collection_name) {
+                let newRowHTML = '';
+                const bill_vendor = bill.vendor || 'N/A';
+                const bill_date = bill.transaction_date || 'N/A';
+                const bill_invoice = bill.invoice_number || 'N/A';
+                const bill_collection = collection_name || 'N/A';
+                const bill_category = bill.tax_category || 'N/A';
+                const bill_currency = (bill.currency || 'INR').toUpperCase();
+                const bill_total = parseFloat(bill.total_amount || 0).toFixed(2);
+                const bill_total_home = parseFloat(bill.total_in_home_currency || 0).toFixed(2);
+                if (bill.status === 'complete') {
+                    let amountHTML = `<span>${bill_currency} ${bill_total}</span>`;
+                    if (bill_currency !== HOME_CURRENCY_CODE) { amountHTML += `<span class="block text-xs font-normal text-text-light-secondary dark:text-text-dark-secondary">(${HOME_CURRENCY_SYMBOL}${bill_total_home} ${HOME_CURRENCY_CODE})</span>`; }
+                    newRowHTML = `<td class="px-6 py-4"><input type="checkbox" class="form-checkbox bill-checkbox h-4 w-4 text-primary rounded focus:ring-primary border-gray-300 dark:border-gray-600" data-bill-id="${bill.id}"></td><td class="px-6 py-4 font-medium text-text-light-primary dark:text-text-dark-primary">${bill_date}</td><td class="px-6 py-4 text-text-light-primary dark:text-text-dark-primary"><a href="/bill/${bill.id}?next={{ request.url }}" class="font-medium text-primary hover:underline">${bill_vendor}</a></td><td class="px-6 py-4 font-semibold text-text-light-primary dark:text-text-dark-primary">${amountHTML}</td><td class="px-6 py-4 text-text-light-secondary dark:text-text-dark-secondary">${bill_invoice}</td><td class="px-6 py-4 text-text-light-secondary dark:text-text-dark-secondary">${bill_collection}</td><td class="px-6 py-4 text-text-light-secondary dark:text-text-dark-secondary">${bill_category}</td><td class="px-6 py-4 flex items-center gap-2"><button type="button" class="delete-bill-btn p-1 rounded-full text-text-light-secondary dark:text-text-dark-secondary hover:text-destructive transition-colors" title="Delete Bill" data-bill-id="${bill.id}"><span class="material-symbols-outlined text-lg">delete</span></button></td>`;
+                } else if (bill.status === 'failed') {
+                    newRowHTML = `<td class="px-6 py-4"><input type="checkbox" class="form-checkbox bill-checkbox h-4 w-4 text-primary rounded focus:ring-primary border-gray-300 dark:border-gray-600" data-bill-id="${bill.id}"></td><td class="px-6 py-4 text-destructive dark:text-destructive">-</td><td class="px-6 py-4 font-medium text-destructive dark:text-destructive truncate" style="max-width: 150px;"><a href="/bill/${bill.id}?next={{ request.url }}" class="font-medium text-destructive hover:underline">${bill_vendor}</a></td><td class="px-6 py-4 text-destructive" colspan="4"><div class="flex items-center gap-2" title="${bill.error_message || 'Unknown error'}"><span class="material-symbols-outlined">error</span><span>Processing Failed.</span></div></td><td class="px-6 py-4 flex items-center justify-start gap-2"><button type="button" class="delete-bill-btn p-1 rounded-full text-text-light-secondary dark:text-text-dark-secondary hover:text-destructive transition-colors" title="Delete Failed Bill" data-bill-id="${bill.id}"><span class="material-symbols-outlined text-lg">delete</span></button></td>`;
+                }
+                return newRowHTML;
+            }
+            function checkBillStatus() {
+                const processingRows = document.querySelectorAll('tr[id^="bill-row-"]');
+                let processingIds = [];
+                processingRows.forEach(row => { if (row.innerHTML.includes('Processing...')) processingIds.push(row.id.replace('bill-row-', '')); });
+                if (processingIds.length === 0) { return; }
+                fetch("{{ url_for('check_bill_status') }}").then(response => response.json()).then(data => {
+                    if (data.success) {
+                        if (data.new_totals) {
+                            // Update all P&L Stats
+                            const incEl = document.getElementById('stat-monthly-income');
+                            if(incEl) incEl.innerText = data.new_totals.monthly_income;
+
+                            const expEl = document.getElementById('stat-monthly-expenses');
+                            if(expEl) expEl.innerText = data.new_totals.monthly_expenses;
+
+                            const profEl = document.getElementById('stat-monthly-profit');
+                            if(profEl) {
+                                profEl.innerText = data.new_totals.monthly_profit;
+                                if(data.new_totals.is_positive) {
+                                    profEl.classList.remove('text-red-600', 'dark:text-red-400');
+                                    profEl.classList.add('text-green-600', 'dark:text-green-400');
+                                } else {
+                                    profEl.classList.remove('text-green-600', 'dark:text-green-400');
+                                    profEl.classList.add('text-red-600', 'dark:text-red-400');
+                                }
+                            }
+
+                            const countEl = document.getElementById('stat-total-bills-count');
+                            if(countEl) countEl.innerText = data.new_totals.total_bills_count;
+
+                            const pagTotal = document.getElementById('pagination-total');
+                            if(pagTotal) { pagTotal.innerText = data.total_bill_count; }
+                        }
+                        if (data.total_bill_count > 0) { const emptyRow = document.getElementById('empty-bills-row'); if (emptyRow) emptyRow.remove(); }
+                        data.updated_bills.forEach(item => {
+                            const bill = item.bill;
+                            const rowId = `bill-row-${bill.id}`;
+                            const billRow = document.getElementById(rowId);
+                            if (billRow && billRow.innerHTML.includes('Processing...')) {
+                                const newHTML = buildRowHTML(bill, item.collection_name);
+                                if (newHTML) {
+                                    billRow.innerHTML = newHTML;
+                                    // Re-attach checkbox listener
+                                    const newCheckbox = billRow.querySelector('.bill-checkbox');
+                                    if(newCheckbox) newCheckbox.addEventListener('change', updateDeleteButtonVisibility);
+                                }
+                            }
+                        });
+                    }
+                }).catch(error => console.error('Error checking status:', error));
+            }
+            setInterval(checkBillStatus, 3000); checkBillStatus();
+
+            if (selectAllCheckbox) {
+                selectAllCheckbox.addEventListener('change', () => {
+                    const allBillCheckboxes = document.querySelectorAll('.bill-checkbox');
+                    allBillCheckboxes.forEach(checkbox => { checkbox.checked = selectAllCheckbox.checked; });
+                    updateDeleteButtonVisibility();
+                });
+            }
+
+            if (deleteSelectedBtn) { deleteSelectedBtn.addEventListener('click', () => { const allBillCheckboxes = document.querySelectorAll('.bill-checkbox'); const selectedIds = []; allBillCheckboxes.forEach(checkbox => { if (checkbox.checked) selectedIds.push(checkbox.getAttribute('data-bill-id')); }); deleteBills(selectedIds); }); }
+
+            if (tableBody) {
+                tableBody.addEventListener('change', function(event) {
+                    if (event.target.classList.contains('bill-checkbox')) {
+                        updateDeleteButtonVisibility();
+                    }
+                });
+                tableBody.addEventListener('click', function(event) { const deleteButton = event.target.closest('.delete-bill-btn'); if (deleteButton) { const billId = deleteButton.getAttribute('data-bill-id'); deleteBills([billId]); } });
+            }
+        });
+    </script>
+{% endblock %}

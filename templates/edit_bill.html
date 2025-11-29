@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Bill - {{ bill.vendor or 'Bill' }}{% endblock %}
+
+{% block content %}
+<div class="mb-8">
+    <p class="text-text-light-primary dark:text-text-dark-primary text-4xl font-black leading-tight tracking-[-0.033em]">Edit Bill</p>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+
+    <div class="lg:col-span-2 bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-800 rounded-xl p-6 md:p-8">
+
+        <form class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6" method="POST" action="{{ url_for('edit_bill', bill_id=bill.id) }}">
+            <input type="hidden" name="next_url" value="{{ next_url }}">
+            <div class="md:col-span-2">
+                <label class="flex flex-col w-full" for="vendor">
+                    <p class="text-slate-800 dark:text-slate-200 text-sm font-medium pb-2">Vendor</p>
+                    <input class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-slate-900 dark:text-white focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:border-primary h-12 placeholder:text-slate-400 px-4 text-sm"
+                           id="vendor" name="vendor" value="{{ bill.vendor if bill.vendor else '' }}"/>
+                </label>
+            </div>
+
+            <div>
+                <label class="flex flex-col w-full" for="invoice_number">
+                    <p class="text-slate-800 dark:text-slate-200 text-sm font-medium pb-2">Invoice #</p>
+                    <input class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-slate-900 dark:text-white focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:border-primary h-12 placeholder:text-slate-400 px-4 text-sm"
+                           id="invoice_number" name="invoice_number" value="{{ bill.invoice_number if bill.invoice_number else '' }}"/>
+                </label>
+            </div>
+
+            <div>
+                <label class="flex flex-col w-full" for="total_amount">
+                    <p class="text-slate-800 dark:text-slate-200 text-sm font-medium pb-2">Total Amount</p>
+                    <div class="relative">
+                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-4">
+                            <span class="text-slate-400 text-sm">$</span>
+                        </div>
+                        <input class="form-input pl-8 flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-slate-900 dark:text-white focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:border-primary h-12 placeholder:text-slate-400 px-4 text-sm"
+                               id="total_amount" name="total_amount" value="{{ bill.total_amount }}" type="number" step="0.01"/>
+                    </div>
+                </label>
+            </div>
+
+            <div>
+                <label class="flex flex-col w-full" for="collection_id">
+                    <p class="text-slate-800 dark:text-slate-200 text-sm font-medium pb-2">Collection</p>
+                    <div class="relative">
+                        <select class="form-select appearance-none w-full min-w-0 flex-1 rounded-lg text-slate-900 dark:text-white focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:border-primary h-12 px-4 text-sm"
+                                id="collection_id" name="collection_id">
+                            <option value="">-- No Collection --</option>
+                            {% for collection in collections %}
+                                <option value="{{ collection.id }}" {% if bill.collection_id == collection.id %}selected{% endif %}>
+                                    {{ collection.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3">
+                            <span class="material-symbols-outlined text-slate-400">expand_more</span>
+                        </div>
+                    </div>
+                </label>
+            </div>
+
+            <div>
+                <label class="flex flex-col w-full" for="tax_category">
+                    <p class="text-slate-800 dark:text-slate-200 text-sm font-medium pb-2">Tax Category</p>
+                    <div class="relative">
+                        <select class="form-select appearance-none w-full min-w-0 flex-1 rounded-lg text-slate-900 dark:text-white focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:border-primary h-12 px-4 text-sm"
+                                id="tax_category" name="tax_category">
+                            {% for category in tax_categories %}
+                                <option value="{{ category }}" {% if bill.tax_category == category %}selected{% endif %}>
+                                    {{ category }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3">
+                            <span class="material-symbols-outlined text-slate-400">expand_more</span>
+                        </div>
+                    </div>
+                </label>
+            </div>
+
+            <div class="md:col-span-2">
+                <label class="flex flex-col w-full" for="transaction_date">
+                    <p class="text-slate-800 dark:text-slate-200 text-sm font-medium pb-2">Transaction Date & Time</p>
+                    <div class="relative">
+                        <input class="form-input flex w-full min-w-0 flex-1 resize-none overflow-hidden rounded-lg text-slate-900 dark:text-white focus:outline-0 focus:ring-2 focus:ring-primary/50 border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 focus:border-primary h-12 placeholder:text-slate-400 px-4 text-sm"
+                               id="transaction_date" name="transaction_date" type="datetime-local"
+                               value="{{ bill.transaction_date.strftime('%Y-%m-%dT%H:%M') if bill.transaction_date else '' }}"/>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3">
+                            <span class="material-symbols-outlined text-slate-400">calendar_month</span>
+                        </div>
+                    </div>
+                </label>
+            </div>
+
+            <div class="flex items-center justify-end gap-4 mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 md:col-span-2">
+                <a href="{{ url_for('dashboard') }}" class="px-5 py-2.5 rounded-lg text-sm font-semibold text-slate-700 dark:text-slate-300 bg-transparent hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">Cancel</a>
+                <button type="submit" class="px-5 py-2.5 rounded-lg text-sm font-semibold text-white bg-primary hover:bg-primary/90 transition-colors">Save Changes</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="lg:col-span-1 bg-surface-light dark:bg-surface-dark border border-slate-200 dark:border-slate-800 rounded-xl p-6">
+        <h3 class="text-base font-semibold text-slate-900 dark:text-white mb-4">Raw OCR Data</h3>
+        <div class="h-96 overflow-y-auto bg-slate-50 dark:bg-slate-800/50 p-4 rounded-lg border border-slate-200 dark:border-slate-700">
+            <pre class="text-xs text-slate-600 dark:text-slate-400 whitespace-pre-wrap font-mono">{{ bill.raw_text }}</pre>
+        </div>
+    </div>
+</div>
+{% endblock %}

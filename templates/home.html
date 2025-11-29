@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html class="light dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>AI Bill Manager - Effortless Bill Management with AI</title>
+
+    <!-- ANTI-FLICKER SCRIPT -->
+    <script>
+        // Only use dark mode if the user explicitly saved it. Otherwise, default to light.
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+          // Optional: Ensure 'light' is set in storage for consistency
+          if (!localStorage.getItem('theme')) {
+              localStorage.setItem('theme', 'light');
+          }
+        }
+    </script>
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+
+    <!--
+      --- UPDATED: This is the full, correct theme ---
+    -->
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#019863",
+              success: "#078838",
+              danger: "#e73908",
+              "background-light": "#f5f8f7",
+              "background-dark": "#0f231c",
+              "card-light": "#ffffff",
+              "card-dark": "#1f2937",
+              "text-light-primary": "#111827",
+              "text-dark-primary": "#f9fafb",
+              "text-light-secondary": "#6B7280",
+              "text-dark-secondary": "#9ca3af",
+              "border-light": "#e5e7eb",
+              "border-dark": "#374151",
+              destructive: "#DC2626"
+            },
+            fontFamily: {
+              display: ["Inter", "sans-serif"]
+            },
+            borderRadius: {DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px"}
+          }
+        }
+      };
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+
+        /* --- NEW TOAST CSS --- */
+        .toast-message {
+          transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+          will-change: opacity, transform;
+        }
+        /* --------------------- */
+    </style>
+</head>
+<body class="font-display bg-background-light dark:bg-background-dark text-text-light-primary dark:text-text-dark-primary">
+
+<!--
+  --- NEW: Toast Notification Container ---
+-->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-3 w-full max-w-sm">
+    {% for category, message in messages %}
+      {% set color_class = 'border-primary' %} <!-- Default -->
+      {% if category == 'danger' %}
+          {% set color_class = 'border-destructive' %}
+      {% elif category == 'success' %}
+          {% set color_class = 'border-success' %}
+      {% endif %}
+      <div class="toast-message flex items-center p-4 border-l-4 {{ color_class }} bg-card-light dark:bg-card-dark text-text-light-primary dark:text-text-dark-primary rounded-lg shadow-lg" role="alert">
+          <p class="font-medium">{{ message }}</p>
+      </div>
+    {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+<!-- --- END Toast --- -->
+
+
+<!--
+  --- DELETED: The 'absolute' theme toggle button that was here is GONE. ---
+-->
+
+<div class="relative flex min-h-screen w-full flex-col group/design-root overflow-x-hidden">
+<div class="layout-container flex h-full grow flex-col">
+<div class="flex flex-1 justify-center">
+<div class="layout-content-container flex w-full flex-col max-w-6xl flex-1">
+
+<!--
+  --- UPDATED HEADER (NOW RESPONSIVE) ---
+-->
+<header class="flex items-center justify-between whitespace-nowrap border-b border-border-light dark:border-border-dark px-6 sm:px-10 py-4">
+    <div class="flex items-center gap-4">
+        <div class="size-6 text-primary">
+            <svg fill="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M14 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-6-6zm-1 9v4h-2v-4H8l4-4 4 4h-3zm4 7H7v-2h10v2z"></path>
+            </svg>
+        </div>
+        <a href="{{ url_for('home')}}" class="text-xl font-bold leading-tight tracking-tighter text-text-light-primary dark:text-text-dark-primary">AI Bill Manager</a>
+    </div>
+    <!-- Desktop Menu -->
+    <div class="hidden md:flex flex-1 justify-end gap-8">
+        <div class="flex items-center gap-9">
+            <a class="text-sm font-medium leading-normal text-text-light-secondary dark:text-text-dark-secondary hover:text-primary dark:hover:text-primary transition-colors" href="#features">Features</a>
+            <a class="text-sm font-medium leading-normal text-text-light-secondary dark:text-text-dark-secondary hover:text-primary dark:hover:text-primary transition-colors" href="{{ url_for('pricing')}}">Pricing</a>
+            <a class="text-sm font-medium leading-normal text-text-light-secondary dark:text-text-dark-secondary hover:text-primary dark:hover:text-primary transition-colors" href="{{ url_for('about')}}">About</a>
+        </div>
+        <div class="flex gap-2">
+            <a href="{{ url_for('login') }}" class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-10 px-6 border border-border-light dark:border-border-dark bg-transparent text-sm font-bold leading-normal tracking-wide text-text-light-primary dark:text-text-dark-primary hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                <span class="truncate">Login</span>
+            </a>
+            <a href="{{ url_for('register') }}" class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-10 px-6 bg-primary text-white text-sm font-bold leading-normal tracking-wide hover:bg-primary/90 transition-colors">
+                <span class="truncate">Register</span>
+            </a>
+        </div>
+    </div>
+    <!--
+      --- MOBILE MENU BUTTONS (FIXED) ---
+      (Theme toggle is now here, next to the menu)
+    -->
+    <div class="flex md:hidden items-center gap-2">
+        <button id="theme-toggle" class="p-2 rounded-lg text-text-light-secondary dark:text-text-dark-secondary hover:bg-gray-100 dark:hover:bg-gray-800">
+            <span id="theme-icon-light" class="material-symbols-outlined">light_mode</span>
+            <span id="theme-icon-dark" class="material-symbols-outlined" style="display: none;">dark_mode</span>
+        </button>
+        <button id="mobile-menu-btn" class="p-2 rounded-lg text-text-light-secondary dark:text-text-dark-secondary hover:bg-gray-100 dark:hover:bg-gray-800">
+            <span class="material-symbols-outlined">menu</span>
+        </button>
+    </div>
+</header>
+<!-- Mobile Menu (Hidden by default) -->
+<div id="mobile-menu" class="hidden md:hidden p-6 space-y-4 border-b border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark">
+    <a class="block text-base font-medium leading-normal text-text-light-secondary dark:text-text-dark-secondary hover:text-primary dark:hover:text-primary transition-colors" href="#features">Features</a>
+    <a class="block text-base font-medium leading-normal text-text-light-secondary dark:text-text-dark-secondary hover:text-primary dark:hover:text-primary transition-colors" href="#">Pricing</a>
+    <a class="block text-base font-medium leading-normal text-text-light-secondary dark:text-text-dark-secondary hover:text-primary dark:hover:text-primary transition-colors" href="#">About</a>
+    <div class="flex flex-col gap-2 pt-4 border-t border-border-light dark:border-border-dark">
+        <a href="{{ url_for('login') }}" class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-10 px-6 border border-border-light dark:border-border-dark bg-transparent text-sm font-bold leading-normal tracking-wide text-text-light-primary dark:text-text-dark-primary hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+            <span class="truncate">Login</span>
+        </a>
+        <a href="{{ url_for('register') }}" class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-10 px-6 bg-primary text-white text-sm font-bold leading-normal tracking-wide hover:bg-primary/90 transition-colors">
+            <span class="truncate">Register</span>
+        </a>
+    </div>
+</div>
+<!-- --- END OF HEADER FIX --- -->
+
+
+<main class="w-full">
+<div class="px-6 sm:px-10 py-16 sm:py-24 text-center">
+    <div class="max-w-4xl mx-auto flex flex-col items-center gap-6">
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-black leading-tight tracking-tighter text-text-light-primary dark:text-text-dark-primary">Effortless Bill Management with AI.</h1>
+        <h2 class="max-w-2xl text-base sm:text-lg font-normal leading-relaxed text-text-light-secondary dark:text-text-dark-secondary">Never miss a due date again and gain complete financial clarity. Let our AI handle the tedious work, so you can focus on what matters.</h2>
+        <div class="flex flex-col sm:flex-row items-center gap-4 mt-4">
+            <a href="{{ url_for('register') }}" class="flex w-full sm:w-auto min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-12 px-8 bg-primary text-white text-base font-bold leading-normal tracking-wide hover:bg-primary/90 transition-transform hover:scale-105">
+                <span class="truncate">Get Started for Free</span>
+            </a>
+            <p class="text-xs text-text-light-secondary dark:text-text-dark-secondary">No credit card required</p>
+        </div>
+        <div class="mt-12 w-full aspect-video bg-gray-200 dark:bg-background-dark rounded-xl shadow-2xl p-2 border border-border-light dark:border-border-dark">
+            <div class="w-full h-full bg-cover bg-center rounded-lg" data-alt="A stylized, clean dashboard of the AI Bill Manager application showing charts and upcoming bills" style='background-image: url("https://images.unsplash.com/photo-1554224155-1696413565d3?q=80&w=2070&auto=format&fit=crop");'></div>
+        </div>
+    </div>
+</div>
+<div id="features" class="px-6 sm:px-10 py-16 sm:py-24">
+    <div class="flex flex-col gap-12 @container items-center">
+        <div class="flex flex-col gap-4 max-w-3xl text-center">
+            <h1 class="text-3xl md:text-4xl font-bold leading-tight tracking-tighter text-text-light-primary dark:text-text-dark-primary">All the features you need, none of the hassle.</h1>
+            <p class="text-base font-normal leading-normal text-text-light-secondary dark:text-text-dark-secondary">Our intelligent platform is designed to simplify your financial life, from automatic data capture to insightful spending analysis.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 p-0 w-full">
+            <div class="flex flex-1 gap-4 rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark p-6 flex-col">
+                <div class="text-primary">
+                    <span class="material-symbols-outlined text-4xl">auto_awesome</span>
+                </div>
+                <div class="flex flex-col gap-1 mt-2">
+                    <h2 class="text-lg font-bold leading-tight text-text-light-primary dark:text-text-dark-primary">AI Extraction</h2>
+                    <p class="text-sm font-normal leading-relaxed text-text-light-secondary dark:text-text-dark-secondary">Automatically pull key data like vendor, total, and dates from any bill format using our advanced AI.</p>
+                </div>
+            </div>
+            <div class="flex flex-1 gap-4 rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark p-6 flex-col">
+                <div class="text-primary">
+                    <span class="material-symbols-outlined text-4xl">folder_managed</span>
+                </div>
+                <div class="flex flex-col gap-1 mt-2">
+                    <h2 class="text-lg font-bold leading-tight text-text-light-primary dark:text-text-dark-primary">Smart Collections</h2>
+                    <p class="text-sm font-normal leading-relaxed text-text-light-secondary dark:text-text-dark-secondary">Organize your bills into custom categories like "Utilities" or "Groceries" for easy management.</p>
+                </div>
+            </div>
+            <div class="flex flex-1 gap-4 rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark p-6 flex-col">
+                <div class="text-primary">
+                    <span class="material-symbols-outlined text-4xl">bar_chart</span>
+                </div>
+                <div class="flex flex-col gap-1 mt-2">
+                    <h2 class="text-lg font-bold leading-tight text-text-light-primary dark:text-text-dark-primary">Insightful Analytics</h2>
+                    <p class="text-sm font-normal leading-relaxed text-text-light-secondary dark:text-text-dark-secondary">Visualize your spending habits with clear charts for collections and monthly trends.</p>
+                </div>
+            </div>
+            <div class="flex flex-1 gap-4 rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark p-6 flex-col">
+                <div class="text-primary">
+                    <span class="material-symbols-outlined text-4xl">shopping_basket</span>
+                </div>
+                <div class="flex flex-col gap-1 mt-2">
+                    <h2 class="text-lg font-bold leading-tight text-text-light-primary dark:text-text-dark-primary">Tax Basket</h2>
+                    <p class="text-sm font-normal leading-relaxed text-text-light-secondary dark:text-text-dark-secondary">Our AI automatically identifies and tags tax-deductible expenses for you.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="px-6 sm:px-10 py-16 sm:py-24">
+    <div class="max-w-4xl mx-auto flex flex-col items-center text-center gap-12">
+        <div class="flex flex-col gap-4">
+            <h2 class="text-3xl md:text-4xl font-bold leading-tight tracking-tighter text-text-light-primary dark:text-text-dark-primary">How It Works in 3 Simple Steps</h2>
+            <p class="text-base text-text-light-secondary dark:text-text-dark-secondary">Get started in minutes and take control of your finances.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full">
+            <div class="flex flex-col items-center gap-4">
+                <div class="flex items-center justify-center size-16 bg-primary/10 dark:bg-primary/20 rounded-full text-primary">
+                    <span class="material-symbols-outlined text-3xl">upload_file</span>
+                </div>
+                <h3 class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary">1. Upload Bill</h3>
+                <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary">Simply drag & drop, or snap a photo of your paper or digital bills.</p>
+            </div>
+            <div class="flex flex-col items-center gap-4">
+                <div class="flex items-center justify-center size-16 bg-primary/10 dark:bg-primary/20 rounded-full text-primary">
+                    <span class="material-symbols-outlined text-3xl">document_scanner</span>
+                </div>
+                <h3 class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary">2. AI Extracts Data</h3>
+                <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary">Our AI instantly scans and extracts all the important details with high accuracy.</p>
+            </div>
+            <div class="flex flex-col items-center gap-4">
+                <div class="flex items-center justify-center size-16 bg-primary/10 dark:bg-primary/20 rounded-full text-primary">
+                    <span class="material-symbols-outlined text-3xl">insights</span>
+                </div>
+                <h3 class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary">3. View Insights</h3>
+                <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary">See all your bills, due dates, and spending trends in one clean dashboard.</p>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="px-6 sm:px-10 py-16 sm:py-24 bg-gray-100 dark:bg-background-dark">
+    <div class="max-w-4xl mx-auto flex flex-col items-center text-center gap-12">
+        <div class="flex flex-col gap-4">
+            <h2 class="text-3xl md:text-4xl font-bold leading-tight tracking-tighter text-text-light-primary dark:text-text-dark-primary">Trusted by users worldwide</h2>
+            <p class="text-base text-text-light-secondary dark:text-text-dark-secondary">Don't just take our word for it. Here's what our users are saying.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 w-full text-left">
+            <div class="bg-card-light dark:bg-card-dark p-6 rounded-xl border border-border-light dark:border-border-dark">
+                <div class="flex items-center gap-1 text-yellow-500">
+                    <span class="material-symbols-outlined text-base">star</span><span class="material-symbols-outlined text-base">star</span><span class="material-symbols-outlined text-base">star</span><span class="material-symbols-outlined text-base">star</span><span class="material-symbols-outlined text-base">star</span>
+                </div>
+                <p class="mt-4 italic text-text-light-secondary dark:text-text-dark-secondary">"AI Bill Manager saved me hours of manual data entry. My finances have never been this organized. It's a game-changer for tax season!"</p>
+                <div class="flex items-center gap-4 mt-6">
+                    <img class="size-12 rounded-full" data-alt="Profile picture of Sarah K." src="https://i.pravatar.cc/48?img=1"/>
+                    <div>
+                        <p class="font-bold text-text-light-primary dark:text-text-dark-primary">swarupa</p>
+                        <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary">Doctor</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-card-light dark:bg-card-dark p-6 rounded-xl border border-border-light dark:border-border-dark">
+                <div class="flex items-center gap-1 text-yellow-500">
+                    <span class="material-symbols-outlined text-base">star</span><span class="material-symbols-outlined text-base">star</span><span class="material-symbols-outlined text-base">star</span><span class="material-symbols-outlined text-base">star</span><span class="material-symbols-outlined text-base">star</span>
+                </div>
+                <p class="mt-4 italic text-text-light-secondary dark:text-text-dark-secondary">"I used to dread sorting through my bills. Now, I just upload a photo, and the app does everything. The analytics helped me cut down my monthly expenses."</p>
+                <div class="flex items-center gap-4 mt-6">
+                    <img class="size-12 rounded-full" data-alt="Profile picture of Mark T." src="https://i.pravatar.cc/48?img=2"/>
+                    <div>
+                        <p class="font-bold text-text-light-primary dark:text-text-dark-primary">Mark T.</p>
+                        <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary">Small Business Owner</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="px-6 sm:px-10 py-16 sm:py-24">
+    <div class="max-w-3xl mx-auto flex flex-col items-center text-center gap-8">
+        <h2 class="text-3xl md:text-5xl font-bold leading-tight tracking-tighter text-text-light-primary dark:text-text-dark-primary">Take Control of Your Finances Today</h2>
+        <p class="text-base text-text-light-secondary dark:text-text-dark-secondary">Join thousands of users who are managing their bills the smart way. Sign up now and get your first month free.</p>
+        <a href="{{ url_for('register') }}" class="flex min-w-[84px] max-w-[480px] cursor-pointer items-center justify-center overflow-hidden rounded-full h-12 px-8 bg-primary text-white text-base font-bold leading-normal tracking-wide hover:bg-primary/90 transition-transform hover:scale-105">
+            <span class="truncate">Sign Up Now</span>
+        </a>
+    </div>
+</div>
+</main>
+<footer class="px-6 sm:px-10 py-10 border-t border-border-light dark:border-border-dark">
+    <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+        <div class="flex items-center gap-4">
+            <div class="size-5 text-primary">
+                <svg fill="currentColor" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M14 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-6-6zm-1 9v4h-2v-4H8l4-4 4 4h-3zm4 7H7v-2h10v2z"></path>
+                </svg>
+            </div>
+            <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary">© 2025 AI Bill Manager. All rights reserved.</p>
+        </div>
+        <div class="flex items-center gap-6 text-sm">
+            <a class="text-text-light-secondary dark:text-text-dark-secondary hover:text-primary dark:hover:text-primary transition-colors" href="#">Privacy Policy</a>
+            <a class="text-text-light-secondary dark:text-text-dark-secondary hover:text-primary dark:hover:text-primary transition-colors" href="#">Terms of Service</a>
+        </div>
+    </div>
+</footer>
+</div>
+</div>
+</div>
+</div>
+
+<!--
+  --- THEME TOGGLE & MOBILE MENU JAVASCRIPT ---
+-->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleButton = document.getElementById('theme-toggle');
+        if (toggleButton) {
+            const lightIcon = document.getElementById('theme-icon-light');
+            const darkIcon = document.getElementById('theme-icon-dark');
+
+            function updateIcons() {
+                if (document.documentElement.classList.contains('dark')) {
+                    lightIcon.style.display = 'none';
+                    darkIcon.style.display = 'inline-block';
+                } else {
+                    lightIcon.style.display = 'inline-block';
+                    darkIcon.style.display = 'none';
+                }
+            }
+            updateIcons();
+
+            toggleButton.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                if (document.documentElement.classList.contains('dark')) {
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    localStorage.setItem('theme', 'light');
+                }
+                updateIcons();
+            });
+        }
+
+        // --- NEW: Mobile Menu Toggle ---
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        if (mobileMenuBtn && mobileMenu) {
+            mobileMenuBtn.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+        }
+    });
+</script>
+
+<!--
+  --- TOAST NOTIFICATION SCRIPT ---
+-->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toasts = document.querySelectorAll('.toast-message');
+        toasts.forEach((toast, index) => {
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.5s ease-out, transform 0.5s ease-out';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+            }, 3000); // 3 seconds
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3500); // 3.5 seconds
+        });
+    });
+</script>
+
+</body>
+</html>

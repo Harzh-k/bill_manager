@@ -1,0 +1,238 @@
+{% extends 'base.html' %}
+
+{% block title %}Export Bills - AI Bill Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- PageHeading -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div class="flex flex-col gap-1">
+            <h1 class="text-4xl font-black text-text-light-primary dark:text-text-dark-primary tracking-tight">Export Bills</h1>
+            <p class="text-text-light-secondary dark:text-text-dark-secondary text-base">Download your expense data for accounting and analysis.</p>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+        <!-- Left Column: Export Settings (2/3 width) -->
+        <div class="lg:col-span-2 space-y-8">
+
+            <!-- Main Export Card -->
+            <div class="p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm">
+                <h2 class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary mb-6 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">tune</span> Configure Export
+                </h2>
+
+                <!-- Form 1: Excel (The Driver) -->
+                <form action="{{ url_for('export_bills') }}" method="POST" class="space-y-8" id="excel-form">
+
+                    <!-- 1. Data Source Selection -->
+                    <div>
+                        <label class="block text-sm font-bold text-text-light-primary dark:text-text-dark-primary mb-3">1. Select Data Source</label>
+
+                        <!-- Uniform Grid Layout for Source Cards -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+
+                            <!-- Option A: All Bills -->
+                            <label class="relative flex flex-col h-full p-4 rounded-xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark cursor-pointer transition-all hover:bg-gray-50 dark:hover:bg-gray-800 has-[:checked]:border-primary has-[:checked]:bg-primary/5 dark:has-[:checked]:bg-primary/10">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <input type="radio" id="source_all" name="export_source" value="all_bills" class="form-radio h-5 w-5 text-primary border-gray-300 focus:ring-primary" checked>
+                                    <span class="text-base font-bold text-text-light-primary dark:text-text-dark-primary">All Bills</span>
+                                </div>
+                                <p class="text-xs text-text-light-secondary dark:text-text-dark-secondary pl-8 flex-grow">Export every bill in your account history.</p>
+                                <div class="mt-4 h-9"></div> <!-- Spacer to match dropdown height -->
+                            </label>
+
+                            <!-- Option B: Tax Basket -->
+                            <label class="relative flex flex-col h-full p-4 rounded-xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark cursor-pointer transition-all hover:bg-gray-50 dark:hover:bg-gray-800 has-[:checked]:border-primary has-[:checked]:bg-primary/5 dark:has-[:checked]:bg-primary/10">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <input type="radio" id="source_tax_basket" name="export_source" value="tax_basket" class="form-radio h-5 w-5 text-primary border-gray-300 focus:ring-primary">
+                                    <span class="text-base font-bold text-text-light-primary dark:text-text-dark-primary">Tax Basket</span>
+                                </div>
+                                <p class="text-xs text-text-light-secondary dark:text-text-dark-secondary pl-8 flex-grow">Only bills with tax-deductible categories.</p>
+                                <div class="mt-4 h-9"></div> <!-- Spacer -->
+                            </label>
+
+                            <!-- Option C: Specific Collection -->
+                            <label class="relative flex flex-col h-full p-4 rounded-xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark cursor-pointer transition-all hover:bg-gray-50 dark:hover:bg-gray-800 has-[:checked]:border-primary has-[:checked]:bg-primary/5 dark:has-[:checked]:bg-primary/10">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <input type="radio" id="source_collection" name="export_source" value="collection" class="form-radio h-5 w-5 text-primary border-gray-300 focus:ring-primary">
+                                    <span class="text-base font-bold text-text-light-primary dark:text-text-dark-primary">Collection</span>
+                                </div>
+                                <p class="text-xs text-text-light-secondary dark:text-text-dark-secondary pl-8 mb-3 flex-grow">Export bills from a specific folder.</p>
+                                <div class="mt-auto pl-8">
+                                    <select name="collection_id" id="collection_id" class="form-select w-full h-9 text-sm rounded-md bg-card-light dark:bg-card-dark border-border-light dark:border-border-dark focus:ring-primary focus:border-primary" onfocus="document.getElementById('source_collection').checked = true;">
+                                        {% for c in collections %}
+                                            <option value="{{ c.id }}">{{ c.name }}</option>
+                                        {% else %}
+                                            <option value="" disabled>No collections found</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </label>
+
+                            <!-- Option D: Specific Tax Category -->
+                            <label class="relative flex flex-col h-full p-4 rounded-xl border border-border-light dark:border-border-dark bg-background-light dark:bg-background-dark cursor-pointer transition-all hover:bg-gray-50 dark:hover:bg-gray-800 has-[:checked]:border-primary has-[:checked]:bg-primary/5 dark:has-[:checked]:bg-primary/10">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <input type="radio" id="source_tax_category" name="export_source" value="specific_tax_category" class="form-radio h-5 w-5 text-primary border-gray-300 focus:ring-primary">
+                                    <span class="text-base font-bold text-text-light-primary dark:text-text-dark-primary">Tax Category</span>
+                                </div>
+                                <p class="text-xs text-text-light-secondary dark:text-text-dark-secondary pl-8 mb-3 flex-grow">Export bills for a specific tax type.</p>
+                                <div class="mt-auto pl-8">
+                                    <select name="tax_category_name" id="tax_category_name" class="form-select w-full h-9 text-sm rounded-md bg-card-light dark:bg-card-dark border-border-light dark:border-border-dark focus:ring-primary focus:border-primary" onfocus="document.getElementById('source_tax_category').checked = true;">
+                                        {% for cat in tax_categories %}
+                                            <option value="{{ cat }}">{{ cat }}</option>
+                                        {% else %}
+                                            <option value="" disabled>No categories found</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </label>
+
+                        </div>
+                    </div>
+
+                    <hr class="border-border-light dark:border-border-dark">
+
+                    <!-- 2. Field Selection -->
+                    <div>
+                        <label class="block text-sm font-bold text-text-light-primary dark:text-text-dark-primary mb-3">2. Select Columns (Excel Only)</label>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {% for field, label in [('date', 'Date'), ('vendor', 'Vendor'), ('total_amount', 'Total Amount'), ('invoice_number', 'Invoice #'), ('collection', 'Collection'), ('tax_category', 'Tax Category')] %}
+                            <label class="flex items-center space-x-3 p-3 rounded-lg border border-border-light dark:border-border-dark cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors has-[:checked]:border-primary has-[:checked]:bg-primary/5 dark:has-[:checked]:bg-primary/10">
+                                <input type="checkbox" name="fields" value="{{ field }}" class="form-checkbox h-5 w-5 text-primary rounded border-gray-300 focus:ring-primary" checked>
+                                <span class="text-sm font-medium text-text-light-primary dark:text-text-dark-primary">{{ label }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- 3. Format Options -->
+                    <div>
+                        <label for="date_format" class="block text-sm font-bold text-text-light-primary dark:text-text-dark-primary mb-2">3. Date Format</label>
+                        <select name="date_format" id="date_format" class="form-select w-full max-w-xs rounded-lg bg-background-light dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary focus:border-primary">
+                            <option value="%Y-%m-%d">YYYY-MM-DD (e.g. 2025-11-17)</option>
+                            <option value="%d-%m-%Y">DD-MM-YYYY (e.g. 17-11-2025)</option>
+                            <option value="%m/%d/%Y">MM/DD/YYYY (e.g. 11/17/2025)</option>
+                            <option value="%d/%m/%Y">DD/MM/YYYY (e.g. 17/11/2025)</option>
+                            <option value="%Y/%m/%d">YYYY/MM/DD (e.g. 2025/11/17)</option>
+                            <option value="%d.%m.%Y">DD.MM.YYYY (e.g. 17.11.2025)</option>
+                            <option value="%B %d, %Y">Month DD, YYYY (e.g. November 17, 2025)</option>
+                            <option value="%b %d, %Y">Mon DD, YYYY (e.g. Nov 17, 2025)</option>
+                        </select>
+                    </div>
+
+                    <!-- Primary Action: Excel -->
+                    <button type="submit" class="w-full flex items-center justify-center gap-2 rounded-lg h-12 bg-green-600 text-white text-base font-bold hover:bg-green-700 shadow-md transition-all hover:-translate-y-0.5">
+                        <span class="material-symbols-outlined">download</span>
+                        <span>Download Excel Report (.xlsx)</span>
+                    </button>
+                </form>
+                <!-- End Excel Form -->
+
+                <!-- Divider -->
+                <div class="relative my-8">
+                    <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-border-light dark:border-border-dark"></div></div>
+                    <div class="relative flex justify-center text-sm"><span class="bg-card-light dark:bg-card-dark px-4 text-text-light-secondary dark:text-text-dark-secondary font-medium">OR</span></div>
+                </div>
+
+                <!-- Secondary Action: Tally -->
+                <form action="{{ url_for('export_tally') }}" method="POST">
+                    <input type="hidden" id="tally_export_source" name="export_source" value="all_bills">
+                    <input type="hidden" id="tally_collection_id" name="collection_id" value="">
+                    <input type="hidden" id="tally_tax_category_name" name="tax_category_name" value="">
+
+                    <button type="submit" class="w-full flex items-center justify-center gap-2 rounded-lg h-12 border-2 border-blue-600 text-blue-600 dark:text-blue-400 dark:border-blue-500 font-bold hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
+                        <span class="material-symbols-outlined">sync_alt</span>
+                        <span>Export for Tally (.xml)</span>
+                    </button>
+                </form>
+
+            </div>
+        </div>
+
+        <!-- Right Column: Info & Help (1/3 width) -->
+        <div class="md:col-span-1 space-y-6">
+
+            <!-- Info Card -->
+            <div class="p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm">
+                <h3 class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary mb-4 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary">info</span> About Exports
+                </h3>
+                <div class="space-y-4 text-sm text-text-light-secondary dark:text-text-dark-secondary">
+                    <div>
+                        <strong class="block text-text-light-primary dark:text-text-dark-primary mb-1">Excel (.xlsx)</strong>
+                        <p>Best for personal analysis. Generates a clean spreadsheet with the columns you select. Perfect for sending to your accountant for manual review.</p>
+                    </div>
+                    <div>
+                        <strong class="block text-text-light-primary dark:text-text-dark-primary mb-1">Tally (.xml)</strong>
+                        <p>Best for professional accounting. Generates a special XML file formatted specifically for Tally Prime/ERP 9. It creates "Payment Vouchers" automatically.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Note Card -->
+            <div class="p-4 rounded-xl bg-yellow-50 dark:bg-yellow-900/10 border border-yellow-200 dark:border-yellow-900/30">
+                <div class="flex gap-3">
+                    <span class="material-symbols-outlined text-yellow-600 dark:text-yellow-500 shrink-0">lightbulb</span>
+                    <p class="text-sm text-yellow-800 dark:text-yellow-200">
+                        <strong>Note:</strong> Only bills with a status of <span class="font-bold">"Complete"</span> will be exported. Processing or Failed bills are skipped to ensure data accuracy.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+
+<!--
+  --- JavaScript to sync the two forms ---
+-->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Inputs
+        const sourceRadios = document.querySelectorAll('input[name="export_source"]');
+        const collectionSelect = document.getElementById('collection_id');
+        const taxSelect = document.getElementById('tax_category_name');
+
+        // Hidden Tally Inputs
+        const tallySource = document.getElementById('tally_export_source');
+        const tallyCollection = document.getElementById('tally_collection_id');
+        const tallyTax = document.getElementById('tally_tax_category_name');
+
+        function syncForms() {
+            // 1. Get selected source
+            let selectedSource = 'all_bills';
+            const checkedRadio = document.querySelector('input[name="export_source"]:checked');
+            if (checkedRadio) {
+                selectedSource = checkedRadio.value;
+            }
+
+            // 2. Update Tally hidden fields
+            tallySource.value = selectedSource;
+            tallyCollection.value = collectionSelect.value;
+            tallyTax.value = taxSelect.value;
+
+            // 3. Toggle dropdown interactivity based on selection
+            collectionSelect.disabled = (selectedSource !== 'collection');
+            taxSelect.disabled = (selectedSource !== 'specific_tax_category');
+
+            // Visual opacity for disabled state
+            collectionSelect.style.opacity = (selectedSource === 'collection') ? '1' : '0.6';
+            taxSelect.style.opacity = (selectedSource === 'specific_tax_category') ? '1' : '0.6';
+        }
+
+        // Listeners
+        sourceRadios.forEach(radio => radio.addEventListener('change', syncForms));
+        collectionSelect.addEventListener('change', syncForms);
+        taxSelect.addEventListener('change', syncForms);
+
+        // Initialize
+        syncForms();
+    });
+</script>
+{% endblock %}

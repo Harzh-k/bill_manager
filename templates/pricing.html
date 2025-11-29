@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html class="light" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Pricing - AI Bill Manager</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+    <script>
+        if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#019863",
+              "background-light": "#f5f8f7",
+              "background-dark": "#0f231c",
+              "text-light-primary": "#111827",
+              "text-dark-primary": "#f9fafb",
+              "text-light-secondary": "#6B7280",
+              "text-dark-secondary": "#9ca3af",
+            },
+            fontFamily: { display: ["Inter", "sans-serif"] },
+          },
+        },
+      }
+    </script>
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    </style>
+</head>
+<body class="font-display bg-background-light dark:bg-background-dark text-text-light-primary dark:text-text-dark-primary flex flex-col min-h-screen">
+
+<!-- Header (Same as Home) -->
+<header class="flex items-center justify-between border-b border-gray-200 dark:border-gray-800 px-6 sm:px-10 py-4 bg-white dark:bg-background-dark">
+    <a href="{{ url_for('home') }}" class="flex items-center gap-3">
+        <div class="size-8 text-primary">
+            <svg fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-6-6zm-1 9v4h-2v-4H8l4-4 4 4h-3zm4 7H7v-2h10v2z"></path></svg>
+        </div>
+        <h2 class="text-xl font-bold">AI Bill Manager</h2>
+    </a>
+    <div class="flex gap-2">
+        <a href="{{ url_for('login') }}" class="px-4 py-2 text-sm font-bold hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition">Login</a>
+        <a href="{{ url_for('register') }}" class="px-4 py-2 bg-primary text-white text-sm font-bold rounded-lg hover:bg-primary/90 transition">Get Started</a>
+    </div>
+</header>
+
+<main class="flex-grow flex items-center justify-center py-16 px-4">
+    <div class="max-w-5xl w-full text-center">
+        <h1 class="text-4xl md:text-5xl font-black mb-4">Simple, Transparent Pricing.</h1>
+        <p class="text-lg text-text-light-secondary dark:text-text-dark-secondary mb-12">
+            We are currently in <strong>Public Beta</strong>. That means you get everything for free.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+            <!-- Free Tier (Highlighted) -->
+            <div class="p-8 rounded-2xl bg-white dark:bg-gray-900 border-2 border-primary shadow-xl relative overflow-hidden transform hover:-translate-y-1 transition-all duration-300">
+                <div class="absolute top-0 right-0 bg-primary text-white text-xs font-bold px-3 py-1 rounded-bl-lg uppercase tracking-wide">
+                    Early Access Special
+                </div>
+                <h3 class="text-xl font-bold text-primary mb-2">Beta Plan</h3>
+                <div class="flex justify-center items-baseline gap-1 mb-6">
+                    <span class="text-5xl font-black">₹0</span>
+                    <span class="text-text-light-secondary dark:text-text-dark-secondary">/ month</span>
+                </div>
+                <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary mb-8">Everything you need to manage your business finances.</p>
+
+                <ul class="space-y-4 text-left mb-8">
+                    <li class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-primary">check_circle</span>
+                        <span>Unlimited AI Bill Scans</span>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-primary">check_circle</span>
+                        <span>Unlimited Invoices & Customers</span>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-primary">check_circle</span>
+                        <span>Real-time Profit Dashboard</span>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <span class="material-symbols-outlined text-primary">check_circle</span>
+                        <span>Tally & Excel Exports</span>
+                    </li>
+                </ul>
+
+                <a href="{{ url_for('register') }}" class="block w-full py-4 bg-primary text-white font-bold rounded-xl hover:bg-primary/90 transition shadow-lg shadow-primary/30">
+                    Start Using for Free
+                </a>
+            </div>
+
+            <!-- Pro Tier (Future) -->
+            <div class="p-8 rounded-2xl bg-gray-50 dark:bg-gray-800/50 border border-gray-200 dark:border-gray-700 opacity-75 grayscale transition-all hover:grayscale-0 hover:opacity-100">
+                <h3 class="text-xl font-bold text-text-light-secondary dark:text-text-dark-secondary mb-2">Pro Plan</h3>
+                <div class="flex justify-center items-baseline gap-1 mb-6">
+                    <span class="text-5xl font-black">Coming Soon</span>
+                </div>
+                <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary mb-8">Advanced features for growing teams.</p>
+
+                <ul class="space-y-4 text-left mb-8 text-text-light-secondary dark:text-text-dark-secondary">
+                    <li class="flex items-center gap-3">
+                        <span class="material-symbols-outlined">lock</span>
+                        <span>Multi-User Access</span>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <span class="material-symbols-outlined">lock</span>
+                        <span>Automated GST Filing</span>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <span class="material-symbols-outlined">lock</span>
+                        <span>WhatsApp Integration</span>
+                    </li>
+                    <li class="flex items-center gap-3">
+                        <span class="material-symbols-outlined">lock</span>
+                        <span>Inventory Management</span>
+                    </li>
+                </ul>
+
+                <button disabled class="block w-full py-4 bg-gray-300 dark:bg-gray-700 text-gray-500 font-bold rounded-xl cursor-not-allowed">
+                    Join Waitlist
+                </button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer class="py-8 text-center text-sm text-text-light-secondary dark:text-text-dark-secondary border-t border-gray-200 dark:border-gray-800">
+    © 2025 AI Bill Manager. All rights reserved.
+</footer>
+
+</body>
+</html>

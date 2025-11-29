@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html class="light dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Check Your Email - AI Bill Manager</title>
+
+    <!-- ANTI-FLICKER SCRIPT -->
+    <script>
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+    </script>
+
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com" rel="preconnect"/>
+    <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              primary: "#019863",
+              success: "#078838",
+              danger: "#e73908",
+              "background-light": "#f5f8f7",
+              "background-dark": "#0f231c",
+              "card-light": "#ffffff",
+              "card-dark": "#1f2937",
+              "text-light-primary": "#111827",
+              "text-dark-primary": "#f9fafb",
+              "text-light-secondary": "#6B7280",
+              "text-dark-secondary": "#9ca3af",
+              "border-light": "#e5e7eb",
+              "border-dark": "#374151",
+              destructive: "#DC2626"
+            },
+            fontFamily: {
+              display: ["Inter", "sans-serif"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+    <style>
+      .material-symbols-outlined {
+        font-variation-settings:
+        'FILL' 0,
+        'wght' 400,
+        'GRAD' 0,
+        'opsz' 24
+      }
+        /* --- TOAST CSS --- */
+        .toast-message {
+          transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+          will-change: opacity, transform;
+        }
+        /* --------------------- */
+    </style>
+</head>
+<body class="bg-background-light dark:bg-background-dark font-display">
+
+<!-- Toast Notification Container -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-3 w-full max-w-sm">
+    {% for category, message in messages %}
+      {% set color_class = 'border-primary' %}
+      {% if category == 'danger' %}
+          {% set color_class = 'border-destructive' %}
+      {% elif category == 'success' %}
+          {% set color_class = 'border-success' %}
+      {% endif %}
+      <div class="toast-message flex items-center p-4 border-l-4 {{ color_class }} bg-card-light dark:bg-card-dark text-text-light-primary dark:text-text-dark-primary rounded-lg shadow-lg" role="alert">
+          <p class="font-medium">{{ message }}</p>
+      </div>
+    {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+<!-- --- END Toast --- -->
+
+
+<button id="theme-toggle" class="absolute top-4 right-4 p-2 rounded-lg text-text-light-secondary hover:bg-slate-100 dark:text-text-dark-secondary dark:hover:bg-slate-800 z-50">
+        <span id="theme-icon-light" class="material-symbols-outlined">light_mode</span>
+        <span id="theme-icon-dark" class="material-symbols-outlined" style="display: none;">dark_mode</span>
+</button>
+
+<div class="flex min-h-screen w-full flex-col items-center justify-center p-6">
+    <div class="w-full max-w-md text-center">
+        <div class="flex items-center justify-center gap-3 mb-6">
+            <div class="bg-primary/20 flex items-center justify-center rounded-lg size-12">
+                <span class="material-symbols-outlined text-primary text-3xl">mark_email_read</span>
+            </div>
+        </div>
+
+        <h1 class="text-3xl font-bold tracking-tight text-text-light-primary dark:text-text-dark-primary mt-8">Check Your Email</h1>
+        <p class="mt-2 text-base text-text-light-secondary dark:text-text-dark-secondary">
+            We've sent a verification link to your email address. Please click the link to activate your account.
+        </p>
+
+        <div class="mt-8">
+            <a href="{{ url_for('login') }}" class="font-semibold text-primary hover:text-primary/80">Back to Login</a>
+        </div>
+    </div>
+</div>
+
+<!-- Theme Toggle JavaScript -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toggleButton = document.getElementById('theme-toggle');
+        if (toggleButton) {
+            const lightIcon = document.getElementById('theme-icon-light');
+            const darkIcon = document.getElementById('theme-icon-dark');
+
+            function updateIcons() {
+                if (document.documentElement.classList.contains('dark')) {
+                    lightIcon.style.display = 'none';
+                    darkIcon.style.display = 'inline-block';
+                } else {
+                    lightIcon.style.display = 'inline-block';
+                    darkIcon.style.display = 'none';
+                }
+            }
+            updateIcons();
+
+            toggleButton.addEventListener('click', () => {
+                document.documentElement.classList.toggle('dark');
+                if (document.documentElement.classList.contains('dark')) {
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    localStorage.setItem('theme', 'light');
+                }
+                updateIcons();
+            });
+        }
+    });
+</script>
+
+<!-- Toast Notification Script -->
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const toasts = document.querySelectorAll('.toast-message');
+        toasts.forEach((toast, index) => {
+            setTimeout(() => {
+                toast.style.transition = 'opacity 0.5s ease-out, transform 0.5s ease-out';
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+            }, 3000); // 3 seconds
+
+            setTimeout(() => {
+                toast.remove();
+            }, 3500); // 3.5 seconds
+        });
+    });
+</script>
+
+</body>
+</html>

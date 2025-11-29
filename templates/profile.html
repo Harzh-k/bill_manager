@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile - AI Bill Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Header -->
+    <div class="mb-8">
+        <h1 class="text-4xl font-black text-text-light-primary dark:text-text-dark-primary tracking-tight">Profile Settings</h1>
+        <p class="text-text-light-secondary dark:text-text-dark-secondary mt-2">Manage your account, business details, and branding.</p>
+    </div>
+
+    <!-- Main Profile Form -->
+    <form method="POST" enctype="multipart/form-data" class="space-y-8">
+
+        <!-- Section 1: Personal Info -->
+        <div class="p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm">
+            <h2 class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary mb-6 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">person</span> Personal Details
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Profile Image -->
+                <div class="flex flex-col items-center justify-center gap-4">
+                    <div class="relative">
+                        {% if user.profile_image %}
+                            <img src="{{ url_for('get_uploaded_file', filename=user.profile_image) }}" class="w-32 h-32 rounded-full object-cover border-4 border-border-light dark:border-border-dark">
+                        {% else %}
+                            <div class="w-32 h-32 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center border-4 border-border-light dark:border-border-dark">
+                                <span class="material-symbols-outlined text-6xl text-gray-400 dark:text-gray-500">person</span>
+                            </div>
+                        {% endif %}
+                        <label for="profile_image" class="absolute bottom-0 right-0 bg-primary text-white p-2 rounded-full cursor-pointer hover:bg-primary/90 transition-colors shadow-md">
+                            <span class="material-symbols-outlined text-sm">edit</span>
+                            <input type="file" id="profile_image" name="profile_image" class="hidden" accept="image/*">
+                        </label>
+                    </div>
+                    <p class="text-xs text-text-light-secondary dark:text-text-dark-secondary">Allowed: JPG, PNG</p>
+                </div>
+
+                <!-- Inputs -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Full Name</label>
+                        <input type="text" name="name" value="{{ user.name or '' }}" class="form-input w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Email</label>
+                        <input type="email" name="email" value="{{ user.email or '' }}" class="form-input w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Phone Number</label>
+                        <input type="text" name="phone_number" value="{{ user.phone_number or '' }}" class="form-input w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Business Details (For Invoices) -->
+        <div class="p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm">
+            <h2 class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary mb-6 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">store</span> Business Profile
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Business Name</label>
+                    <input type="text" name="business_name" value="{{ user.business_name or '' }}" placeholder="e.g., Sharma Electronics" class="form-input w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">GSTIN / Tax ID</label>
+                    <input type="text" name="gstin" value="{{ user.gstin or '' }}" class="form-input w-full rounded-lg bg-background-light dark:bg-background-dark border-border-light text-text-light-secondary dark:text-text-dark-secondary dark:border-border-dark focus:ring-primary">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Home Currency</label>
+                    <select name="home_currency" class="form-select w-full rounded-lg bg-background-light dark:bg-background-dark border-border-light text-text-light-secondary dark:text-text-dark-secondary dark:border-border-dark focus:ring-primary">
+                        {% for code, symbol in currencies.items() %}
+                            <option value="{{ code }}" {% if user.home_currency == code %}selected{% endif %}>{{ code }} ({{ symbol }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Invoice Template</label>
+                    <select name="invoice_template" class="form-select w-full rounded-lg bg-background-light dark:bg-background-dark border-border-light text-text-light-secondary dark:text-text-dark-secondary dark:border-border-dark focus:ring-primary">
+                        <option value="Classic" {% if user.invoice_template == 'Classic' %}selected{% endif %}>Classic (Green Headers)</option>
+                        <option value="Minimal" {% if user.invoice_template == 'Minimal' %}selected{% endif %}>Minimal (Clean B&W)</option>
+                        <option value="Professional" {% if user.invoice_template == 'Professional' %}selected{% endif %}>Professional (Dark & Striped)</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Business Address</label>
+                    <textarea name="business_address" rows="3" class="form-textarea w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary">{{ user.business_address or '' }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Branding (Logo & Signature) -->
+        <div class="p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm">
+            <h2 class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary mb-6 flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary">branding_watermark</span> Branding
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+                <!-- Logo Upload -->
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-2">Business Logo</label>
+                    <div class="flex items-center gap-4">
+                        {% if user.logo_filename %}
+                            <img src="{{ url_for('get_uploaded_file', filename=user.logo_filename) }}" class="h-16 w-auto object-contain border border-border-light dark:border-border-dark rounded p-1 bg-white">
+                        {% endif %}
+                        <input type="file" name="logo_image" accept="image/*" class="block w-full text-sm text-text-light-secondary file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20">
+                    </div>
+                    <p class="mt-1 text-xs text-text-light-secondary dark:text-text-dark-secondary">Appears at the top-left of invoices.</p>
+                </div>
+
+                <!-- Signature Upload -->
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-2">Digital Signature / Stamp</label>
+                    <div class="flex items-center gap-4">
+                        {% if user.signature_filename %}
+                            <img src="{{ url_for('get_uploaded_file', filename=user.signature_filename) }}" class="h-16 w-auto object-contain border border-border-light dark:border-border-dark rounded p-1 bg-white">
+                        {% endif %}
+                        <input type="file" name="signature_image" accept="image/*" class="block w-full text-sm text-text-light-secondary file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20">
+                    </div>
+                    <p class="mt-1 text-xs text-text-light-secondary dark:text-text-dark-secondary">Appears at the bottom-right of invoices.</p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Submit Button -->
+        <div class="flex justify-end">
+            <button type="submit" name="update_profile" class="px-8 py-3 rounded-lg bg-primary text-white font-bold hover:bg-primary/90 shadow-lg shadow-primary/20 transition-all hover:-translate-y-0.5">
+                Save Profile Changes
+            </button>
+        </div>
+
+    </form>
+
+    <!-- Section 4: Security (Change Password) -->
+    <div class="mt-8 p-6 rounded-xl bg-card-light dark:bg-card-dark border border-red-200 dark:border-red-900/30 shadow-sm">
+        <h2 class="text-xl font-bold text-text-light-primary dark:text-text-dark-primary mb-6 flex items-center gap-2">
+            <span class="material-symbols-outlined text-destructive">lock</span> Security
+        </h2>
+        <form method="POST" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Current Password</label>
+                    <input type="password" name="old_password" class="form-input w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-destructive">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">New Password</label>
+                    <input type="password" name="new_password" class="form-input w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-destructive">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-input w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-destructive">
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit" name="change_password" class="px-6 py-2 rounded-lg border border-destructive text-destructive font-bold hover:bg-destructive hover:text-white transition-colors">
+                    Change Password
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <div class="h-12"></div> <!-- Spacer -->
+</div>
+{% endblock %}

@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+
+{% block title %}My Invoices - AI Bill Manager{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+    <div class="flex flex-col gap-1">
+        <h1 class="text-text-light-primary dark:text-text-dark-primary text-4xl font-black leading-tight tracking-[-0.03em]">My Invoices</h1>
+    </div>
+    <a href="{{ url_for('create_invoice') }}" class="flex items-center justify-center gap-2 rounded-lg h-10 px-5 bg-primary text-white text-sm font-bold hover:bg-primary/90 transition-colors">
+        <span class="material-symbols-outlined text-lg">add</span>
+        <span>Create New Invoice</span>
+    </a>
+</div>
+
+<!-- Stats Row (Same as before) -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div class="flex flex-col gap-2 rounded-xl p-6 border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark">
+        <p class="text-text-light-secondary dark:text-text-dark-secondary text-base font-medium">Total Invoiced</p>
+        <p class="text-text-light-primary dark:text-text-dark-primary tracking-light text-2xl font-bold">{{ home_currency_symbol }}{{ "%.2f"|format(total_invoiced) }}</p>
+    </div>
+    <div class="flex flex-col gap-2 rounded-xl p-6 border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark">
+        <p class="text-text-light-secondary dark:text-text-dark-secondary text-base font-medium">Total Received</p>
+        <p class="text-success tracking-light text-2xl font-bold">{{ home_currency_symbol }}{{ "%.2f"|format(total_received) }}</p>
+    </div>
+    <div class="flex flex-col gap-2 rounded-xl p-6 border border-orange-200 dark:border-orange-900 bg-orange-50 dark:bg-orange-900/20">
+        <p class="text-orange-700 dark:text-orange-300 text-base font-medium">Pending Payment</p>
+        <p class="text-orange-600 dark:text-orange-400 tracking-light text-2xl font-bold">{{ home_currency_symbol }}{{ "%.2f"|format(total_pending) }}</p>
+    </div>
+</div>
+
+<!--
+  --- NEW: Search & Filter Bar ---
+--><!-- Search & Filter Bar -->
+<form method="get" action="{{ url_for('invoices') }}" class="mb-6 p-4 bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl">
+    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 items-end">
+
+        <!-- 1. Customer Name -->
+        <div class="lg:col-span-2">
+            <label class="block text-xs font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Customer</label>
+            <input type="text" name="search_customer" value="{{ search_customer }}" class="form-input w-full h-10 px-3 text-sm rounded-lg bg-background-light dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary" placeholder="Name...">
+        </div>
+
+        <!-- 2. Invoice Number -->
+        <div>
+            <label class="block text-xs font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Invoice #</label>
+            <input type="text" name="search_invoice_number" value="{{ search_invoice_number }}" class="form-input w-full h-10 px-3 text-sm rounded-lg bg-background-light dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary" placeholder="INV-001...">
+        </div>
+
+        <!-- 3. Status -->
+        <div>
+            <label class="block text-xs font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Status</label>
+            <select name="search_status" class="form-select w-full h-10 px-3 text-sm rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary">
+                <option value="all" {% if search_status == 'all' %}selected{% endif %}>All</option>
+                <option value="Paid" {% if search_status == 'Paid' %}selected{% endif %}>Paid</option>
+                <option value="Unpaid" {% if search_status == 'Unpaid' %}selected{% endif %}>Unpaid</option>
+                <option value="Sent" {% if search_status == 'Sent' %}selected{% endif %}>Sent</option>
+                <option value="Draft" {% if search_status == 'Draft' %}selected{% endif %}>Draft</option>
+            </select>
+        </div>
+
+        <!-- 4. Year -->
+        <div>
+            <label class="block text-xs font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Year</label>
+            <select name="search_year" class="form-select w-full h-10 px-3 text-sm rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary">
+                <option value="">All Years</option>
+                {% for year in available_years %}
+                    <option value="{{ year }}" {% if search_year == year %}selected{% endif %}>{{ year }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- 5. Buttons -->
+        <div class="flex gap-2">
+            <button type="submit" class="flex-1 flex items-center justify-center gap-2 rounded-lg h-10 bg-primary text-white text-sm font-bold hover:bg-primary/90 transition-colors">
+                <span class="material-symbols-outlined text-lg">search</span>
+            </button>
+            <a href="{{ url_for('invoices') }}" class="flex-1 flex items-center justify-center gap-2 rounded-lg h-10 bg-gray-200 dark:bg-gray-700 text-text-light-primary dark:text-text-dark-primary text-sm font-bold hover:bg-gray-300 dark:hover:bg-gray-600 transition-colors" title="Clear Filters">
+                <span class="material-symbols-outlined text-lg">clear</span>
+            </a>
+            <a href="{{ url_for('export_invoices_page') }}"
+           class="flex w-full md:w-auto items-center justify-center gap-2 overflow-hidden rounded-lg h-10 px-5 bg-green-600 text-white text-sm font-bold leading-normal tracking-[0.015em] hover:bg-green-700 transition-colors">
+            <span class="material-symbols-outlined text-lg">download</span>
+            <span>Export</span>
+        </a>
+        </div>
+    </div>
+</form>
+
+
+<!-- Invoices Table -->
+<div class="w-full bg-card-light border border-border-light rounded-xl dark:bg-card-dark dark:border-border-dark overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="min-w-full text-sm text-left text-text-light-secondary dark:text-text-dark-secondary">
+            <thead class="text-xs text-text-light-secondary uppercase bg-background-light dark:bg-background-dark dark:text-text-dark-secondary">
+            <tr>
+                <th class="px-6 py-3 font-medium">Date</th>
+                <th class="px-6 py-3 font-medium">Invoice #</th>
+                <th class="px-6 py-3 font-medium">Customer</th>
+                <th class="px-6 py-3 font-medium">Amount</th>
+                <th class="px-6 py-3 font-medium">Status</th>
+                <th class="px-6 py-3 font-medium text-right">Actions</th>
+            </tr>
+            </thead>
+            <tbody class="divide-y divide-border-light dark:divide-border-dark">
+
+            {% for invoice in invoices %}
+            <tr class="bg-card-light border-b hover:bg-background-light dark:bg-card-dark dark:border-border-dark dark:hover:bg-slate-800/50">
+                <td class="px-6 py-4">{{ invoice.issue_date.strftime('%Y-%m-%d') }}</td>
+                <td class="px-6 py-4 font-medium">
+    <a href="{{ url_for('view_invoice', invoice_id=invoice.id) }}" class="text-primary hover:underline">
+        {{ invoice.invoice_number }}
+    </a>
+</td>
+                <td class="px-6 py-4 text-text-light-primary dark:text-text-dark-primary">{{ invoice.customer.name }}</td>
+                <td class="px-6 py-4 font-bold text-text-light-primary dark:text-text-dark-primary">
+                    {{ invoice.currency }} {{ "%.2f"|format(invoice.total_amount) }}
+                </td>
+                <td class="px-6 py-4">
+                    {% if invoice.status == 'Paid' %}
+                        <span class="inline-flex items-center rounded-md bg-green-50 dark:bg-green-900/30 px-2 py-1 text-xs font-medium text-green-700 dark:text-green-400 ring-1 ring-inset ring-green-600/20">Paid</span>
+                    {% else %}
+                        <span class="inline-flex items-center rounded-md bg-yellow-50 dark:bg-yellow-900/30 px-2 py-1 text-xs font-medium text-yellow-800 dark:text-yellow-400 ring-1 ring-inset ring-yellow-600/20">{{ invoice.status }}</span>
+                    {% endif %}
+                </td>
+                <td class="px-6 py-4 text-right flex justify-end gap-2">
+
+                    <!-- Mark Paid -->
+                    {% if invoice.status != 'Paid' %}
+                    <form action="{{ url_for('mark_invoice_paid', invoice_id=invoice.id) }}" method="POST" style="display:inline;">
+                        <button type="submit" class="p-2 text-text-light-secondary rounded-lg hover:bg-green-100 hover:text-green-600 dark:text-text-dark-secondary dark:hover:bg-green-900/30 dark:hover:text-green-400 transition-colors" title="Mark as Paid">
+                            <span class="material-symbols-outlined text-lg">check_circle</span>
+                        </button>
+                    </form>
+                    {% endif %}
+
+                    <!-- NEW: Download PDF Button -->
+                    <a href="{{ url_for('download_invoice', invoice_id=invoice.id) }}" class="p-2 text-text-light-secondary rounded-lg hover:bg-background-light hover:text-primary dark:text-text-dark-secondary dark:hover:bg-slate-800 dark:hover:text-primary transition-colors" title="Download PDF">
+                        <span class="material-symbols-outlined text-lg">download</span>
+                    </a>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="6" class="px-6 py-12 text-center">
+                    <p class="text-lg font-semibold text-text-light-primary dark:text-text-dark-primary">No invoices found</p>
+                </td>
+            </tr>
+            {% endfor %}
+
+            </tbody>
+        </table>
+    </div>
+</div>
+<!-- Pagination -->
+<nav aria-label="Table navigation" class="flex items-center justify-between pt-4">
+    <span class="text-sm font-normal text-text-light-secondary dark:text-text-dark-secondary">
+        Showing
+        <span class="font-semibold text-text-light-primary dark:text-text-dark-primary">
+            {{ pagination.first or 0 }}-{{ pagination.last or 0 }}
+        </span> of
+        <span class="font-semibold text-text-light-primary dark:text-text-dark-primary">
+            {{ pagination.total }}
+        </span>
+    </span>
+
+    {% if pagination.total > pagination.per_page %}
+    <div class="inline-flex items-center -space-x-px text-sm h-8">
+        {% if pagination.has_prev %}
+            <a href="{{ url_for('invoices', page=pagination.prev_num, search_customer=search_customer, search_invoice_number=search_invoice_number, search_status=search_status, search_date=search_date, search_year=search_year) }}"
+               class="flex items-center justify-center px-3 h-8 ms-0 leading-tight text-text-light-secondary dark:text-text-dark-secondary bg-card-light dark:bg-card-dark border border-e-0 border-border-light dark:border-border-dark rounded-s-lg hover:bg-background-light dark:hover:bg-background-dark">
+                Previous
+            </a>
+        {% else %}
+            <span class="flex items-center justify-center px-3 h-8 ms-0 leading-tight text-gray-400 bg-card-light dark:bg-card-dark border border-e-0 border-border-light dark:border-border-dark rounded-s-lg cursor-not-allowed">
+                Previous
+            </span>
+        {% endif %}
+
+        {% for page_num in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+            {% if page_num %}
+                {% if page_num == pagination.page %}
+                    <a aria-current="page" href="#" class="flex items-center justify-center px-3 h-8 text-white bg-primary border border-primary">
+                        {{ page_num }}
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('invoices', page=page_num, search_customer=search_customer, search_invoice_number=search_invoice_number, search_status=search_status, search_date=search_date, search_year=search_year) }}"
+                       class="flex items-center justify-center px-3 h-8 leading-tight text-text-light-secondary dark:text-text-dark-secondary bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark hover:bg-background-light dark:hover:bg-background-dark">
+                        {{ page_num }}
+                    </a>
+                {% endif %}
+            {% else %}
+                <span class="flex items-center justify-center px-3 h-8 text-text-light-secondary dark:text-text-dark-secondary bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark">...</span>
+            {% endif %}
+        {% endfor %}
+
+        {% if pagination.has_next %}
+            <a href="{{ url_for('invoices', page=pagination.next_num, search_customer=search_customer, search_invoice_number=search_invoice_number, search_status=search_status, search_date=search_date, search_year=search_year) }}"
+               class="flex items-center justify-center px-3 h-8 leading-tight text-text-light-secondary dark:text-text-dark-secondary bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-e-lg hover:bg-background-light dark:hover:bg-background-dark">
+                Next
+            </a>
+        {% else %}
+            <span class="flex items-center justify-center px-3 h-8 leading-tight text-gray-400 bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-e-lg cursor-not-allowed">
+                Next
+            </span>
+        {% endif %}
+    </div>
+    {% endif %}
+</nav>
+{% endblock %}

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>Reset Password - AI Bill Manager</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+    <script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: { "primary": "#019863", "success": "#078838", "danger": "#e73908", "background-light": "#f5f8f7", "background-dark": "#0f231c", },
+            fontFamily: { "display": ["Inter", "sans-serif"] },
+          },
+        },
+      }
+    </script>
+    <style> .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; font-size: 24px; } </style>
+</head>
+<body class="font-display">
+<div class="relative flex min-h-screen w-full flex-col bg-background-light dark:bg-background-dark group/design-root overflow-x-hidden">
+<div class="flex-grow">
+<div class="flex min-h-screen">
+<div class="flex flex-1 flex-col justify-center items-center py-12 px-4 sm:px-6 lg:flex-none lg:w-1/2 xl:w-1/3">
+<div class="mx-auto w-full max-w-sm lg:w-96">
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mb-4 space-y-3">
+        {% for category, message in messages %}
+          {% set color = 'primary' %}
+          {% if category == 'danger' %} {% set color = 'danger' %}
+          {% elif category == 'success' %} {% set color = 'success' %}
+          {% endif %}
+          <div class="p-4 border-l-4 border-{{ color }} bg-{{ color }}/10 text-{{ color }} rounded-lg" role="alert">
+              <p class="font-medium">{{ message }}</p>
+          </div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div>
+        <h1 class="text-3xl font-bold tracking-tight text-zinc-900 dark:text-white mt-8">Forgot Password?</h1>
+        <p class="mt-2 text-base text-zinc-600 dark:text-zinc-400">Enter your email and we'll send you a link to reset it.</p>
+    </div>
+    <div class="mt-8">
+        <div class="mt-6">
+            <form action="{{ url_for('request_reset') }}" class="space-y-6" method="POST">
+                <div>
+                    <label class="block text-sm font-medium leading-6 text-zinc-900 dark:text-white" for="email">Email Address</label>
+                    <div class="mt-2">
+                        <input autocomplete="email" class="form-input block w-full rounded-lg border-0 py-3 bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white ring-1 ring-inset ring-zinc-300 dark:ring-zinc-700 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:ring-2 focus:ring-inset focus:ring-primary sm:text-sm sm:leading-6" id="email" name="email" placeholder="Enter your email" required type="email"/>
+                    </div>
+                </div>
+                <div>
+                    <button class="flex w-full justify-center rounded-lg bg-primary px-3 py-3 text-sm font-semibold leading-6 text-white shadow-sm hover:bg-primary/80 transition-colors" type="submit">Send Reset Link</button>
+                </div>
+            </form>
+            <p class="mt-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
+                Remembered your password?
+                <a class="font-semibold leading-6 text-primary hover:text-primary/80" href="{{ url_for('login') }}">Log in</a>
+            </p>
+        </div>
+    </div>
+</div>
+</div>
+<div class="relative hidden w-0 flex-1 lg:block">
+    <div class="absolute inset-0 h-full w-full bg-gradient-to-br from-primary/20 to-teal-500/10 dark:from-primary/30 dark:to-teal-900/20"></div>
+    <img class="absolute inset-0 h-full w-full object-cover" src="https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=2071&auto=format&fit=crop"/>
+    <div class="absolute inset-0 bg-background-dark/30"></div>
+</div>
+</div>
+</div>
+</div>
+</body>
+</html>

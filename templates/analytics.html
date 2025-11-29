@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+
+{% block title %}Analytics - AI Bill Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+        <div class="flex flex-col gap-1">
+            <h1 class="text-4xl font-black text-text-light-primary dark:text-text-dark-primary tracking-tight">Analytics</h1>
+            <p class="text-text-light-secondary dark:text-text-dark-secondary text-base">Deep dive into your financial health.</p>
+        </div>
+
+        <!-- Year Filter -->
+        <form method="get" class="flex items-center gap-2">
+            <select name="year" onchange="this.form.submit()" class="form-select h-10 pl-4 pr-8 text-sm font-medium rounded-lg bg-card-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-card-dark border-border-light dark:border-border-dark focus:ring-primary shadow-sm">
+                {% for year in available_years %}
+                    <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>{{ year }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <!-- 1. PROFIT & LOSS SECTION -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <!-- Income -->
+        <div class="p-6 rounded-xl border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-900/20">
+            <p class="text-green-700 dark:text-green-400 text-sm font-bold uppercase tracking-wider">Total Income</p>
+            <p class="text-green-800 dark:text-green-300 text-3xl font-black mt-1">{{ home_currency_symbol }}{{ "%.2f"|format(total_income) }}</p>
+        </div>
+        <!-- Expense -->
+        <div class="p-6 rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/20">
+            <p class="text-red-700 dark:text-red-400 text-sm font-bold uppercase tracking-wider">Total Expenses</p>
+            <p class="text-red-800 dark:text-red-300 text-3xl font-black mt-1">{{ home_currency_symbol }}{{ "%.2f"|format(total_expense) }}</p>
+        </div>
+        <!-- Net Profit -->
+        <div class="p-6 rounded-xl border border-border-light dark:border-border-dark bg-card-light dark:bg-card-dark shadow-sm relative overflow-hidden">
+            <p class="text-text-light-secondary dark:text-text-dark-secondary text-sm font-bold uppercase tracking-wider">Net Profit</p>
+            <p class="text-3xl font-black mt-1 {{ 'text-green-600' if net_profit >= 0 else 'text-red-600' }}">
+                {{ home_currency_symbol }}{{ "%.2f"|format(net_profit) }}
+            </p>
+        </div>
+    </div>
+
+    <!-- 2. MONTHLY TRENDS CHART -->
+    <div class="p-6 mb-8 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm">
+        <h3 class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary mb-6">Monthly Cash Flow</h3>
+        <div class="relative h-80 w-full">
+            <canvas id="profitChart"></canvas>
+        </div>
+    </div>
+
+    <!-- 3. DETAILED BREAKDOWNS (Income vs Expense) -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+
+        <!-- LEFT: Income Sources (NEW) -->
+        <div class="p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm">
+            <h3 class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary mb-6">Income Sources (Money In)</h3>
+            <div class="relative h-64 w-full flex justify-center">
+                <canvas id="incomeSourceChart"></canvas>
+            </div>
+            <div class="mt-6 text-center">
+                 {% if not inc_src_labels or inc_src_labels == '[]' %}
+                    <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary italic">No income recorded this year.</p>
+                 {% endif %}
+            </div>
+        </div>
+
+        <!-- RIGHT: Collections (Spending) -->
+        <div class="p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm">
+            <h3 class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary mb-6">Expense Breakdown (Money Out)</h3>
+            <div class="relative h-64 w-full flex justify-center">
+                <canvas id="collectionChart"></canvas>
+            </div>
+             <div class="mt-6 text-center">
+                 {% if not coll_labels or coll_labels == '[]' %}
+                    <p class="text-sm text-text-light-secondary dark:text-text-dark-secondary italic">No expenses recorded this year.</p>
+                 {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. TAX CATEGORIES (Full Width) -->
+    <div class="p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm">
+        <h3 class="text-lg font-bold text-text-light-primary dark:text-text-dark-primary mb-6">Tax Deductible Expenses</h3>
+        <div class="relative h-64 w-full">
+            <canvas id="taxChart"></canvas>
+        </div>
+         <div class="mt-4 text-center">
+             <a href="{{ url_for('tax_basket') }}" class="text-sm font-bold text-primary hover:underline">View Full Tax Basket &rarr;</a>
+         </div>
+    </div>
+
+    <div class="h-12"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // --- 1. MONTHLY CHART ---
+        const ctxProfit = document.getElementById('profitChart').getContext('2d');
+        new Chart(ctxProfit, {
+            type: 'bar',
+            data: {
+                labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                datasets: [
+                    { label: 'Income', data: JSON.parse('{{ monthly_income | safe }}'), backgroundColor: '#22C55E', borderRadius: 4 },
+                    { label: 'Expenses', data: JSON.parse('{{ monthly_expenses | safe }}'), backgroundColor: '#EF4444', borderRadius: 4 }
+                ]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, grid: { color: '#37415133' } }, x: { grid: { display: false } } }
+            }
+        });
+
+        // --- 2. INCOME SOURCES (NEW) ---
+        const ctxInc = document.getElementById('incomeSourceChart').getContext('2d');
+        const incLabels = JSON.parse('{{ inc_src_labels | safe }}');
+        const incValues = JSON.parse('{{ inc_src_values | safe }}');
+
+        if (incValues.length > 0) {
+            new Chart(ctxInc, {
+                type: 'doughnut',
+                data: {
+                    labels: incLabels,
+                    datasets: [{
+                        data: incValues,
+                        backgroundColor: ['#22C55E', '#10B981', '#34D399', '#6EE7B7', '#065F46'], // Shades of Green
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right' } }
+                }
+            });
+        }
+
+        // --- 3. EXPENSE COLLECTIONS ---
+        const ctxColl = document.getElementById('collectionChart').getContext('2d');
+        const collLabels = JSON.parse('{{ coll_labels | safe }}');
+        const collValues = JSON.parse('{{ coll_values | safe }}');
+
+        if (collValues.length > 0) {
+            new Chart(ctxColl, {
+                type: 'doughnut',
+                data: {
+                    labels: collLabels,
+                    datasets: [{
+                        data: collValues,
+                        backgroundColor: ['#EF4444', '#F59E0B', '#EC4899', '#8B5CF6', '#3B82F6', '#6366F1'], // Varied colors
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right' } }
+                }
+            });
+        }
+
+        // --- 4. TAX CHART ---
+        const ctxTax = document.getElementById('taxChart').getContext('2d');
+        const taxLabels = JSON.parse('{{ tax_labels | safe }}');
+        const taxValues = JSON.parse('{{ tax_values | safe }}');
+
+        if (taxValues.length > 0) {
+            new Chart(ctxTax, {
+                type: 'bar',
+                indexAxis: 'y',
+                data: {
+                    labels: taxLabels,
+                    datasets: [{
+                        label: 'Amount',
+                        data: taxValues,
+                        backgroundColor: '#3B82F6',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    scales: { x: { grid: { color: '#37415133' } }, y: { grid: { display: false } } }
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

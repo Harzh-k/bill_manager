@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Edit Income - AI Bill Manager{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <!-- Header -->
+    <div class="flex items-center gap-4 mb-8">
+        <a href="{{ url_for('create_income') }}" class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 text-text-light-secondary dark:text-text-dark-secondary">
+            <span class="material-symbols-outlined">arrow_back</span>
+        </a>
+        <h1 class="text-3xl font-bold text-text-light-primary dark:text-text-dark-primary">Edit Income</h1>
+    </div>
+
+    <form method="POST" action="{{ url_for('edit_income', invoice_id=invoice.id) }}" class="space-y-6">
+
+        <div class="p-6 rounded-xl bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark shadow-sm space-y-6">
+
+            <!-- Source & Amount -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Source</label>
+                    <input type="text" name="source" value="{{ invoice.customer.name }}" class="form-input w-full rounded-lg bg-background-light  text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary" required>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Amount</label>
+                        <input type="number" step="0.01" name="amount" value="{{ invoice.total_amount }}" class="form-input w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Currency</label>
+                        <select name="currency" class="form-select w-full rounded-lg bg-background-light dark:bg-background-dark border-border-light text-text-light-secondary dark:text-text-dark-secondary dark:border-border-dark focus:ring-primary">
+                            {% for code, symbol in currencies.items() %}
+                                <option value="{{ code }}" {% if code == invoice.currency %}selected{% endif %}>{{ code }} ({{ symbol }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Date -->
+            <div>
+                <label class="block text-sm font-medium text-text-light-secondary dark:text-text-dark-secondary mb-1">Date Received</label>
+                <input type="date" name="date" value="{{ invoice.issue_date.strftime('%Y-%m-%d') }}" class="form-input w-full rounded-lg bg-background-light text-text-light-secondary dark:text-text-dark-secondary dark:bg-background-dark border-border-light dark:border-border-dark focus:ring-primary">
+            </div>
+
+        </div>
+
+        <!-- Actions -->
+        <div class="flex justify-end gap-4">
+            <a href="{{ url_for('invoices') }}" class="px-6 py-3 rounded-lg font-bold text-text-light-secondary dark:text-text-dark-secondary hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">Cancel</a>
+            <button type="submit" class="px-8 py-3 rounded-lg bg-primary text-white font-bold hover:bg-primary/90 shadow-lg transition-all hover:-translate-y-0.5">
+                Update Income
+            </button>
+        </div>
+
+    </form>
+</div>
+{% endblock %}
