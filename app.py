@@ -107,11 +107,9 @@ google_blueprint = make_google_blueprint(
         "https://www.googleapis.com/auth/userinfo.profile",
         "https://www.googleapis.com/auth/userinfo.email"
     ],
-    # --- CRITICAL FIX: Force the secure scheme ---
-    # This ensures the callback URL always uses HTTPS when SERVER_NAME is set.
-    redirect_url='/login/google/authorized',
-    force_https=True
-    # ---------------------------------------------
+    # We rely on Nginx (the proxy) to correctly set the X-Forwarded-Proto header.
+    # We remove the incompatible 'force_https' argument.
+    redirect_url='/login/google/authorized'
 )
 app.register_blueprint(google_blueprint, url_prefix='/login')
 

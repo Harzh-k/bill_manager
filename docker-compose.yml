@@ -8,6 +8,9 @@ services:
     command: gunicorn --bind 0.0.0.0:5000 app:app
     volumes:
       - ./uploads:/app/uploads
+    environment: # <-- ADD THIS BLOCK
+      - FORWARDED_ALLOW_IPS=*
+      - GUNICORN_CMD_ARGS='--forwarded-allow-ips "*"'
     ports:
       - "5000:5000"
     depends_on:
