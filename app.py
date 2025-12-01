@@ -11,7 +11,7 @@ import xml.etree.ElementTree as ET
 from xml.dom import minidom
 # --- NEW: Import load_dotenv ---
 from dotenv import load_dotenv
-
+from werkzeug.middleware.proxy_fix import ProxyFix
 # --- Flask & Database ---
 from flask import (
     Flask, render_template, request, redirect, url_for, session, flash,
@@ -113,12 +113,17 @@ google_blueprint = make_google_blueprint(
 )
 app.register_blueprint(google_blueprint, url_prefix='/login')
 
+app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+
 github_blueprint = make_github_blueprint(
     client_id=app.config.get('GITHUB_OAUTH_CLIENT_ID'),
-    client_secret=app.config.get('GITHUB_OAUTH_CLIENT_SECRET')
+    client_secret=app.config.get('GITHUB_OAUTH_CLIENT_SECRET'),
+    # --- CRITICAL FIX: Force the secure scheme ---
+    redirect_url='/login/github/authorized',
+    force_https=True
+    # ---------------------------------------------
 )
 app.register_blueprint(github_blueprint, url_prefix='/login')
-
 
 # --- Database Models ---
 
