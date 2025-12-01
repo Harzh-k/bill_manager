@@ -2049,14 +2049,46 @@ def download_invoice(invoice_id):
     elements = []
     styles = getSampleStyleSheet()
 
-    # ... (Styles remain the same) ...
-    title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=24, textColor=colors.HexColor('#019863'),
-                                 spaceAfter=10, alignment=2)
+    # --- 1. DYNAMIC THEME SELECTION ---
+    template_choice = user.invoice_template or 'Classic'
+
+    # Default Colors (Classic)
+    primary_green = colors.HexColor('#019863')
+    header_bg_color = primary_green
+    header_text_color = colors.whitesmoke
+    title_color = primary_green
+    alt_row_color = colors.whitesmoke
+    border_color = colors.lightgrey
+    show_grid = 0.5
+
+    if template_choice == 'Minimal':
+        # Minimal: Forces all accents to Black/Lines
+        header_bg_color = colors.white
+        header_text_color = colors.black  # <-- FIX 1: Header Text Color is Black
+        title_color = colors.black  # <-- FIX 2: Title Color is Black
+        alt_row_color = colors.white
+        border_color = colors.black
+        show_grid = 0
+
+    elif template_choice == 'Professional':
+        # Professional: Dark Headers (Grey/Black)
+        header_bg_color = colors.HexColor('#1f2937')  # Dark Grey
+        header_text_color = colors.white
+        title_color = colors.HexColor('#1f2937')  # Title is Dark Grey
+        alt_row_color = colors.HexColor('#f3f4f6')
+        border_color = colors.gray
+        show_grid = 0.5
+    # ----------------------------------
+
+    # Custom Styles (Define using the DYNAMIC variable)
+    title_style = ParagraphStyle('Title', parent=styles['Heading1'], fontSize=24, textColor=title_color, spaceAfter=10,
+                                 alignment=2)
     header_text_right = ParagraphStyle('HeaderRight', parent=styles['Normal'], fontSize=10, leading=14, alignment=2)
     header_text = ParagraphStyle('Header', parent=styles['Normal'], fontSize=10, leading=14)
-    table_header = ParagraphStyle('TableHeader', parent=styles['Normal'], fontSize=9, textColor=colors.white)
+    # NOTE: table_header text color must be DYNAMIC based on header_text_color
+    table_header = ParagraphStyle('TableHeader', parent=styles['Normal'], fontSize=9, textColor=header_text_color)
 
-    # 1. Header & Business Info (Same as before)
+    # --- 2. HEADER SECTION (Using dynamic styles) ---
     logo_img = []
     if user.logo_filename:
         logo_path = os.path.join(app.config['UPLOAD_FOLDER'], user.logo_filename)
@@ -2076,6 +2108,8 @@ def download_invoice(invoice_id):
         Paragraph("INVOICE", title_style),
         Paragraph(f"<b>Invoice #:</b> {invoice.invoice_number}", header_text_right),
         Paragraph(f"<b>Date:</b> {invoice.issue_date.strftime('%d %b, %Y')}", header_text_right),
+        Paragraph(f"<b>Due Date:</b> {invoice.due_date.strftime('%d %b, %Y') if invoice.due_date else 'N/A'}",
+                  header_text_right),
     ]
 
     header_table = Table([[[logo_img, Spacer(1, 10)] + biz_info, inv_details]], colWidths=[300, 230])
@@ -2085,7 +2119,7 @@ def download_invoice(invoice_id):
     elements.append(Table([[""]], colWidths=[530], style=[('LINEBELOW', (0, 0), (-1, -1), 1, colors.lightgrey)]))
     elements.append(Spacer(1, 20))
 
-    # 2. Bill To (Same as before)
+    # 3. Bill To (Same as before)
     customer_info = [
         Paragraph("<b>BILL TO:</b>", styles['Heading4']),
         Paragraph(f"<b>{invoice.customer.name}</b>", styles['Normal']),
@@ -2094,8 +2128,7 @@ def download_invoice(invoice_id):
     elements.append(Table([[customer_info]], colWidths=[530]))
     elements.append(Spacer(1, 30))
 
-    # 3. ITEMS TABLE (Updated for GST)
-    # Columns: #, Item, Qty, Rate, Tax%, Amount
+    # --- 4. ITEMS TABLE (APPLYING DYNAMIC THEME) ---
     data = [[
         Paragraph("<b>#</b>", table_header),
         Paragraph("<b>Item Description</b>", table_header),
@@ -2109,16 +2142,11 @@ def download_invoice(invoice_id):
     total_tax_amount = 0.0
 
     for i, item in enumerate(invoice.items, 1):
-        # Re-calculate base and tax for display
-        # Logic: item.amount is the FINAL amount (Base + Tax)
-        # Base = Amount / (1 + Tax/100)
         tax_pct = item.tax_rate or 0.0
         final_line_amount = item.amount
         base_amount = final_line_amount / (1 + (tax_pct / 100.0))
-        line_tax = final_line_amount - base_amount
-
+        total_tax_amount += (final_line_amount - base_amount)
         sub_total += base_amount
-        total_tax_amount += line_tax
 
         data.append([
             str(i),
@@ -2129,24 +2157,40 @@ def download_invoice(invoice_id):
             f"{invoice.currency} {final_line_amount:,.2f}"
         ])
 
-    # Table Styling
-    t = Table(data, colWidths=[30, 200, 40, 80, 60, 120])
-    t.setStyle(TableStyle([
-        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#019863')),
-        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+    # Define Table Styling Commands
+    style_cmds = [
+        ('BACKGROUND', (0, 0), (-1, 0), header_bg_color),
+        ('TEXTCOLOR', (0, 0), (-1, 0), header_text_color),  # Uses dynamic color
         ('ALIGN', (0, 0), (-1, 0), 'CENTER'),
-        ('ALIGN', (2, 1), (-1, -1), 'CENTER'),  # Qty Center
-        ('ALIGN', (3, 1), (-1, -1), 'RIGHT'),  # Rate Right
-        ('ALIGN', (4, 1), (-1, -1), 'CENTER'),  # GST Center
-        ('ALIGN', (5, 1), (-1, -1), 'RIGHT'),  # Amount Right
-        ('PADDING', (0, 0), (-1, 0), 10),
+        ('ALIGN', (2, 1), (-1, -1), 'CENTER'),
+        ('ALIGN', (3, 1), (-1, -1), 'RIGHT'),
+        ('ALIGN', (4, 1), (-1, -1), 'CENTER'),
+        ('ALIGN', (5, 1), (-1, -1), 'RIGHT'),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
         ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.whitesmoke]),
-        ('GRID', (0, 0), (-1, -1), 0.5, colors.lightgrey),
-    ]))
+        ('TOPPADDING', (0, 0), (-1, 0), 10),
+
+        # Grid and Row Backgrounds
+        ('GRID', (0, 0), (-1, -1), show_grid, border_color),
+        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, alt_row_color]),
+    ]
+
+    # Apply specific adjustments for Minimal Theme
+    if template_choice == 'Minimal':
+        # Ensure black text for header text on white background
+        style_cmds.append(('TEXTCOLOR', (0, 0), (-1, 0), colors.black))
+        # Add strong line under header
+        style_cmds.append(('LINEBELOW', (0, 0), (-1, 0), 1, colors.black))
+        # Remove grid lines entirely
+        style_cmds.append(('GRID', (0, 0), (-1, -1), 0, colors.white))
+        # Ensure rows are clean white
+        style_cmds.append(('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.white]))
+
+    t = Table(data, colWidths=[30, 200, 40, 80, 60, 120])
+    t.setStyle(TableStyle(style_cmds))
     elements.append(t)
 
-    # 4. TOTALS SECTION (Detailed Tally Style)
+    # --- 5. TOTALS SECTION ---
     total_data = [
         ["Taxable Amount:", f"{invoice.currency} {sub_total:,.2f}"],
         ["Total Tax (GST):", f"{invoice.currency} {total_tax_amount:,.2f}"],
@@ -2154,32 +2198,50 @@ def download_invoice(invoice_id):
     ]
 
     total_table = Table(total_data, colWidths=[120, 120])
-    total_table.setStyle(TableStyle([
+
+    # Apply custom totals style
+    totals_final_style = [
         ('ALIGN', (0, 0), (-1, -1), 'RIGHT'),
         ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
-        ('TEXTCOLOR', (0, -1), (-1, -1), colors.HexColor('#019863')),
-        ('LINEABOVE', (0, -1), (-1, -1), 1, colors.black),
+        ('TOPPADDING', (0, 0), (-1, -1), 5),
         ('TOPPADDING', (0, -1), (-1, -1), 10),
-    ]))
+        # Final Totals Line
+        ('LINEABOVE', (0, -1), (-1, -1), 1, colors.black),
+    ]
+
+    # Conditional color for totals
+    if template_choice == 'Classic':
+        totals_final_style.append(('TEXTCOLOR', (1, -1), (1, -1), primary_green))
+    elif template_choice == 'Professional':
+        totals_final_style.append(('TEXTCOLOR', (1, -1), (1, -1), colors.HexColor('#1f2937')))
+    else:  # Minimal theme remains black
+        totals_final_style.append(('TEXTCOLOR', (1, -1), (1, -1), colors.black))
+
+    total_table.setStyle(TableStyle(totals_final_style))
 
     layout_table = Table([["", total_table]], colWidths=[290, 240])
     layout_table.setStyle(TableStyle([('ALIGN', (1, 0), (1, 0), 'RIGHT')]))
     elements.append(layout_table)
 
-    # ... (Signature and Footer logic same as before) ...
+    # --- 6. FOOTER & SIGNATURE ---
     elements.append(Spacer(1, 40))
     if user.signature_filename:
         sig_path = os.path.join(app.config['UPLOAD_FOLDER'], user.signature_filename)
         if os.path.exists(sig_path):
             im = PDFImage(sig_path, width=100, height=50, kind='proportional')
             im.hAlign = 'RIGHT'
-            elements.append(Table([["", im], ["", "Authorized Signatory"]], colWidths=[350, 180]))
+            sig_table = Table([["", im], ["", "Authorized Signatory"]], colWidths=[350, 180])
+            sig_table.setStyle(TableStyle([
+                ('ALIGN', (1, 0), (1, 1), 'CENTER'),
+                ('VALIGN', (1, 0), (1, 1), 'BOTTOM'),
+                ('LINEABOVE', (1, 1), (1, 1), 0.5, colors.black),
+            ]))
+            elements.append(sig_table)
 
     doc.build(elements)
     buffer.seek(0)
     return send_file(buffer, as_attachment=True, download_name=f"Invoice_{invoice.invoice_number}.pdf",
                      mimetype='application/pdf')
-
 
 @app.route('/invoice/<int:invoice_id>')
 @login_required
